@@ -11,6 +11,7 @@ rollback).
 | Document | What it is |
 |---|---|
 | [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) | **Full project context in one file — give this to a new teammate or an AI assistant first** |
+| [`reports/`](reports) | Progress report and final report drafts (.tex + .pdf) and the figure script |
 | [`results/interim/README.md`](results/interim/README.md) | **Interim results (E1–E4b) — start here for the progress report** |
 | [`models/v1/`](models/v1) | `model_v1` for the prediction service (how to load it is in its README) |
 | [`models/README.md`](models/README.md) | All model versions (v1, Piper-only, Kokoro-only, v2 = both, v3 = both + accents) with data, thresholds and results |

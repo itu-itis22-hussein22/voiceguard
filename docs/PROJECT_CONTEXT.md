@@ -152,6 +152,8 @@ v1's, i.e. v2's gain was mostly its threshold. Cost of v3: threshold ≈ 8.2, on
 caught at Policy A, ASVspoof EER 9.5%. Caveat: all accent recordings read the same paragraph in one archive,
 so part of v3's 0% may be "this archive = real". Model: [`models/v3`](../models/v3) (ablation, not for deployment).
 
+Report drafts: [`reports/`](../reports) (progress report complete except teammates' status notes; final report draft with TODOs for the system parts).
+
 ## 8. Open decisions and next steps
 
 Progress report (11 Dec):

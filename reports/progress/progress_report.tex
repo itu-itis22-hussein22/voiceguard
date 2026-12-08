@@ -1,0 +1,299 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=1.8cm,top=1.4cm,bottom=1.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\titlespacing*{\section}{0pt}{7pt plus 2pt minus 2pt}{3pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{5pt plus 1pt minus 1pt}{2pt}
+\titleformat*{\subsection}{\normalsize\bfseries}
+
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=*}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\graphicspath{{../figures/}}
+
+% Notes for the team: remove every \teamnote before submission.
+\newcommand{\teamnote}[1]{\textcolor{red}{[TEAM: #1]}}
+
+\title{\vspace{-1.2cm}\textbf{VoiceGuard: Detecting AI-Generated Speech with an\\End-to-End MLOps Pipeline}\\[4pt]
+\large Progress Report -- YZV 448E MLOps (Fall 2026)}
+\author{%
+  \begin{tabular}{cccc}
+    Ayah A M Hussein & Sude Dilay Tunc & Oguzhan Celik & Furkan \c{S}ahin \\
+    150220917 & 150230716 & 150210326 & 150220336
+  \end{tabular}\\[4pt]
+  Team: \textbf{Spoof Busters} \quad Code: \url{https://github.com/sudilay/voiceguard}}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1.2cm}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{graphical_abstract.pdf}
+  \caption{Graphical abstract (draft). Left: the problem, with numbers from our first experiments.
+  Middle: the planned MLOps loop. Right: the outcome we expect from the final system.}
+  \label{fig:abstract}
+\end{figure}
+\vspace{-6pt}
+
+\section{Problem and Research Questions}
+
+Modern text-to-speech (TTS) tools produce voices that are hard to tell apart from real people, and
+such voices are already used in phone scams. VoiceGuard receives a short English recording and
+predicts whether it is real or AI-generated. Building an accurate detector once is not enough: new
+TTS tools appear constantly, detectors fail on generators they have not seen
+\cite{muller2022generalize}, and in production there are no labels that would show the failure.
+Our project is therefore about the whole life cycle: serving the model, noticing a change in the
+traffic without labels, and updating the model and its decision threshold safely
+\cite{sculley2015hidden,wang2025drift}. Our success measure is the share of fakes detected while at
+most 1\% of genuine recordings are flagged. We investigate four questions:
+
+\begin{itemize}
+  \item \textbf{RQ1 (degradation):} How much does a detector trained on a lab benchmark degrade on
+  real-world audio and on new TTS tools, and how much of its benchmark accuracy comes from shortcuts
+  such as silence and loudness?
+  \item \textbf{RQ2 (label-free monitoring):} Can this degradation be detected from unlabelled
+  traffic, and can a harmless change (new users, new microphones) be told apart from an attack?
+  \item \textbf{RQ3 (safe adaptation):} Can the model learn a new generator from a few reviewed
+  samples without forgetting earlier attacks, and can pre-registered acceptance rules block bad
+  updates, such as updates trained on poisoned feedback?
+  \item \textbf{RQ4 (fairness):} Are real speakers with a non-native accent flagged as fake more
+  often, and does this change after an update?
+\end{itemize}
+
+\section{Data}
+
+\begin{table}[h]
+\centering\small
+\caption{Datasets and splits. All splits are speaker-disjoint and deterministic (hash-based ranks,
+fixed seed). Test splits are never used to choose a model, a layer or a threshold.}
+\label{tab:data}
+\begin{tabularx}{\textwidth}{@{}lrX@{}}
+\toprule
+Source & Files (real / fake) & Use and splits \\
+\midrule
+ASVspoof 2019 LA \cite{wang2020asvspoof} & 121,461 (12,483 / 108,978) & training (25,380); dev split by speaker into calibration and validation (12,422 each); lab test (71,237) \\
+In-the-Wild \cite{muller2022generalize} & 31,779 (19,963 / 11,816) & real-world deepfakes of public figures (54 speakers, 27 per split); split by speaker into a drift stream (13,661) and a test set (18,118) \\
+LibriSpeech dev/test-clean \cite{panayotov2015librispeech} & 1,904 real & 80 speakers, 4--12\,s sentences; split into reference, adaptation (472), calibration (244), validation (241) and test (476) \\
+Our TTS data (Piper, Kokoro-82M) & 4,760 fake & the same LibriSpeech sentences read by stock voices; 3 seen voices per tool, plus 2--3 unseen voices used only in the test split \\
+LibriSpeech dev/test-other & 4,493 real & ``live'' real traffic for the drift experiment (reference / live) \\
+Speech Accent Archive \cite{weinberger2015accent} & 2,138 real & 579 native and 1,559 non-native English speakers (200 languages) reading the same paragraph; validation / test \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:data} lists the 166,535 files we use. ASVspoof 2019 LA is the training benchmark, and
+In-the-Wild is our real-world test. To simulate a new generator that appears after deployment, we read
+LibriSpeech transcripts with the built-in voices of two open-source TTS tools, Piper and Kokoro. No
+real person's voice is cloned. The original recordings of the same sentences are the matching real
+speech, so the data source cannot become a shortcut. The generation job took 54 minutes on Kaggle (33 minutes of
+synthesis) and produced 0 failures. The Speech Accent Archive is used only to measure false alarms on accented real
+speech.
+
+All audio goes through one canonical preprocessing function (version \texttt{pp-1.0}), which is shared
+by training and the API: 16\,kHz mono, leading and trailing silence trimmed, loudness normalized to
+$-23$\,dBFS, and the first 4\,s kept (shorter clips are repeated). This choice comes from a data issue
+we found early: on ASVspoof, simple audio statistics (silence, loudness, bandwidth) alone separate real from fake
+speech with an AUC of 0.92 in our feasibility check, so a model could learn the recording conditions instead of the voice. For every file
+we also store audio statistics (duration, silence ratio, loudness, bandwidth, estimated SNR) for
+validation and monitoring.
+
+Data versioning works at two levels today. Every derived artefact (generated audio, embeddings,
+scores) is the output of a versioned Kaggle job that embeds the exact code of the repository, and a
+manifest lists every file with its split, label, generator, voice, speaker and audio statistics. The
+splits are produced by code, so they are reproducible. Next, the pipeline stages (ingest
+$\rightarrow$ validate $\rightarrow$ split $\rightarrow$ generate TTS $\rightarrow$ embed) will be
+described in a \texttt{dvc.yaml}, with the data stored in a shared DVC remote, so that each model can
+be traced to the exact data version it was trained on.
+
+\section{Methods and Planned Pipeline}
+
+\subsection{Model and baseline}
+A frozen wav2vec~2.0 base encoder \cite{baevski2020wav2vec} turns each clip into an embedding (mean
+over time of hidden layer 4, chosen on the calibration split, where it tied with layer 9), and a logistic regression classifier
+decides real or fake. Only about 770 parameters are trained, so retraining takes seconds on a CPU
+because the embeddings are cached. This makes the update loop cheap enough to run often. The baseline
+is the pretrained AASIST model \cite{jung2022aasist}, an end-to-end network on the raw waveform.
+
+\subsection{Evaluation}
+We report the equal error rate (EER) with 95\% bootstrap confidence intervals (resampling speakers),
+the detection rate at 1\% false alarms, and the official min t-DCF on ASVspoof. Because a good EER
+does not guarantee a good deployed threshold, we also fix thresholds in advance: Policy A sets 1\%
+false alarms on ASVspoof calibration data, and Policy B takes the stricter of Policy A and the 1\%
+threshold on LibriSpeech calibration data. A retrained model is accepted only if four rules hold on
+the validation splits: R1, at least 10 points more new-generator fakes detected; R2, ASVspoof EER
+worse by at most 1 point; R3, at most 2\% false alarms on real LibriSpeech; and R4, the accent gap
+grows by at most 5 points.
+
+\subsection{Pipeline stages and tools}
+\begin{table}[h]
+\centering\small
+\caption{Planned pipeline. Status as of the progress report.}
+\label{tab:pipeline}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.4cm}@{}}
+\toprule
+Stage & Tools & What it does & Status \\
+\midrule
+Data & Python, DVC & ingestion, validation (schema, shortcut check), speaker-disjoint splits, TTS generation & done on Kaggle; DVC stages pending \\
+Training & scikit-learn, MLflow & embeddings, classifier, thresholds, acceptance rules; runs and models logged in MLflow & done (first model) \\
+Serving & FastAPI, Docker & \texttt{/v1/predict}, \texttt{/healthz}, \texttt{/metrics}; web demo; load tests & \teamnote{update} \\
+Monitoring & SQLite log, Prometheus, Grafana & prediction log, drift signals per window, alerts & signals implemented; service pending \\
+Updating & MLflow registry & review sample, retrain, re-calibrate, acceptance rules, human approval, rollback & tested offline \\
+CI & GitHub Actions, pytest & unit tests for metrics, splits and drift signals & 13 tests pass locally \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For monitoring we compute five label-free signals on windows of 200 or 400 requests: a classifier
+two-sample test on the embeddings (C2ST AUC) \cite{lopezpaz2017c2st,rabanser2019failing}, a novelty
+rate (nearest-neighbour distance), a KS test on the scores, the change in the share of ``fake''
+predictions, and the population stability index of the audio statistics. Alarm thresholds are set on
+streams without any change. An alarm does not trigger retraining directly; it asks for a review of a
+small labelled sample first.
+
+\section{Progress So Far}
+
+\subsection{What works}
+The shared code (preprocessing, metrics, splits, drift signals) is in the repository; metrics, splits
+and drift signals have unit tests.
+Eight Kaggle jobs built the TTS data, computed embeddings and audio statistics for all 166,535 files
+(0 failures), trained the first model (v1), and ran the experiments below. The 95 training and
+adaptation runs of v1 and v2 are tracked in MLflow, and all model versions are stored with their
+thresholds.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.62\textwidth]{fig_e1_eer.pdf}
+  \caption{RQ1: EER of our first model and of AASIST on the lab test, real-world data and our TTS
+  data. Our model is close to chance on both TTS tools; AASIST only on Kokoro.}
+  \label{fig:e1}
+\end{figure}
+
+RQ1 (Figure~\ref{fig:e1}). AASIST reproduces its published 0.83\% EER on ASVspoof but reaches 41.2\%
+on In-the-Wild. Our model is weaker in the lab (8.1\%, CI 7.0--9.2) but more robust in the real world
+(25.8\%, CI 20.9--31.9). At the lab threshold, 19.8\% of real In-the-Wild recordings are flagged as
+fake (AASIST: 55.9\%), and only 1.8\% of our Piper and Kokoro fakes are caught. Part of the lab
+accuracy is shortcut learning: the same model on untrimmed audio reaches 1.3\% on ASVspoof, and
+AASIST rises to 19\% EER when silence is trimmed.
+
+RQ2. In simulated traffic (2,000 requests, change after 800, 20 repetitions), no signal raised a
+false alarm without a change. Harmless shifts (In-the-Wild speech, accents) triggered alarms in
+55--100\% of streams. An attack with 5\% new fakes was almost never detected (at most 2 of 20
+streams); at 10\% only the audio statistics detected the Piper attack reliably (95\% of streams). The share of ``fake'' predictions never moved under attack, because the model
+takes the new fakes for real. An alarm should therefore start a review, not a retraining.
+
+RQ3. Adding 472 reviewed Piper fakes (and as many real recordings) lowered the Piper EER from 46.2\%
+to 4.0\%, with no forgetting on ASVspoof (7.8\%) and a small gain on In-the-Wild (20.8\%). A model
+trained on both tools reached 5.0\% (Piper) and 5.7\% (Kokoro); unseen voices stayed harder
+(16--26\%). The acceptance rules rejected models trained on 10 samples, accepted those trained on 150
+or more, and rejected all 30 models trained with 30\% or 60\% poisoned labels.
+
+RQ4. Over all 2,138 accent speakers, v1 flags 28.9\% of real non-native speakers versus 11.4\% of native speakers; the
+odds ratio is 2.7 (CI 2.0--3.6) after controlling for SNR, bandwidth, duration and sex. Adding accented
+real speech to training removed the accent signal from the score (threshold-free AUC between native
+and non-native scores: 0.66 $\rightarrow$ 0.50), but it raised the threshold, so far fewer In-the-Wild
+fakes were caught (6.9\% vs.\ 65.1\%).
+
+\subsection{What does not work yet}
+\begin{itemize}
+  \item The DVC pipeline and the data validation report. \teamnote{Ayah: update status.}
+  \item The prediction API and its Docker image. \teamnote{Oguzhan: update status.}
+  \item The prediction log, the \texttt{/metrics} endpoint and the dashboard. \teamnote{Furkan: update status.}
+  \item CI on GitHub Actions; the end-to-end retraining loop with the MLflow registry and rollback
+  (planned for the final report).
+\end{itemize}
+
+\subsection{Obstacles and risks}
+\begin{itemize}
+  \item Threshold trade-off: each update that adds real speech raises the 1\% threshold. The model
+  with both TTS tools flags far fewer real recordings (5.1\% vs.\ 19.8\% on In-the-Wild) but catches
+  fewer In-the-Wild fakes (34\% vs.\ 65\%). We will test calibration on deployment-like data and an
+  ``uncertain'' band that sends borderline cases to human review.
+  \item Small attacks are invisible to label-free signals, so the final system needs a small labelled
+  check set and random-sample review.
+  \item Data limits: the LibriSpeech calibration and validation sets have only about 240 real
+  recordings each, TTS audio is cleaner than real recordings, all speech is read, and every accent
+  recording reads the same paragraph, so part of the fairness gain may come from the dataset itself.
+  \item Compute: Kaggle allows two GPU sessions and 30 GPU hours per week. Embeddings are therefore
+  computed once and reused; only the classifier is retrained.
+  \item The KS test and the PSI may respond to the cleaner TTS audio rather than to the attack itself.
+\end{itemize}
+
+Next steps: finish the data pipeline, the API and the prediction log; connect them into the
+monitoring and update loop; and run the full simulated deployment for the final report and the demo.
+
+\begingroup
+\small
+\begin{thebibliography}{10}\setlength{\itemsep}{0pt}
+
+\bibitem{muller2022generalize}
+N.~M. M{\"u}ller, P.~Czempin, F.~Dieckmann, A.~Froghyar, and K.~B{\"o}ttinger.
+\newblock Does audio deepfake detection generalize?
+\newblock In \emph{Proc. Interspeech}, pages 2783--2787, 2022.
+
+\bibitem{sculley2015hidden}
+D.~Sculley, G.~Holt, D.~Golovin, E.~Davydov, T.~Phillips, D.~Ebner, V.~Chaudhary, M.~Young,
+J.-F. Crespo, and D.~Dennison.
+\newblock Hidden technical debt in machine learning systems.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, pages 2503--2511, 2015.
+
+\bibitem{wang2025drift}
+X.~Wang, W.~Ge, and J.~Yamagishi.
+\newblock Towards data drift monitoring for speech deepfake detection in the context of MLOps.
+\newblock In \emph{Proc. ICASSP}, pages 18052--18056, 2026.
+
+\bibitem{wang2020asvspoof}
+X.~Wang, J.~Yamagishi, M.~Todisco, et~al.
+\newblock ASVspoof 2019: A large-scale public database of synthesized, converted and replayed speech.
+\newblock \emph{Computer Speech \& Language}, 64:101114, 2020.
+
+\bibitem{panayotov2015librispeech}
+V.~Panayotov, G.~Chen, D.~Povey, and S.~Khudanpur.
+\newblock LibriSpeech: An ASR corpus based on public domain audio books.
+\newblock In \emph{Proc. ICASSP}, pages 5206--5210, 2015.
+
+\bibitem{weinberger2015accent}
+S.~Weinberger.
+\newblock Speech Accent Archive.
+\newblock George Mason University, 2015.
+\newblock \url{http://accent.gmu.edu}
+
+\bibitem{baevski2020wav2vec}
+A.~Baevski, H.~Zhou, A.~Mohamed, and M.~Auli.
+\newblock wav2vec 2.0: A framework for self-supervised learning of speech representations.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, pages 12449--12460, 2020.
+
+\bibitem{jung2022aasist}
+J.-w. Jung, H.-S. Heo, H.~Tak, H.-J. Shim, J.~S. Chung, B.-J. Lee, H.-J. Yu, and N.~Evans.
+\newblock AASIST: Audio anti-spoofing using integrated spectro-temporal graph attention networks.
+\newblock In \emph{Proc. ICASSP}, pages 6367--6371, 2022.
+
+\bibitem{lopezpaz2017c2st}
+D.~Lopez-Paz and M.~Oquab.
+\newblock Revisiting classifier two-sample tests.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2017.
+
+\bibitem{rabanser2019failing}
+S.~Rabanser, S.~G{\"u}nnemann, and Z.~C. Lipton.
+\newblock Failing loudly: An empirical study of methods for detecting dataset shift.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, pages 1396--1408, 2019.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}
