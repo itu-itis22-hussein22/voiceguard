@@ -62,3 +62,13 @@ def test_splits_are_deterministic_and_speaker_disjoint():
     assert df.assign(p=a).groupby("speaker").p.nunique().max() == 1
     counts = df.assign(p=a).drop_duplicates("speaker").p.value_counts()
     assert counts["x"] == 40 and counts["y"] == 20 and counts["z"] == 20
+
+
+def test_rare_strata_are_not_all_sent_to_one_part():
+    # 30 languages with a single speaker each + one big language
+    spk = [f"r{i}" for i in range(30)] + [f"e{i}" for i in range(40)]
+    lang = [f"lang{i}" for i in range(30)] + ["english"] * 40
+    df = pd.DataFrame({"speaker": spk, "lang": lang})
+    part = assign_by_speaker(df.speaker, {"val": 0.5, "test": 0.5}, strata=df.lang)
+    rare_parts = part[:30].value_counts()
+    assert rare_parts.get("val", 0) == 15 and rare_parts.get("test", 0) == 15

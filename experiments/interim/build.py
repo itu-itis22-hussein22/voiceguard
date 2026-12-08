@@ -54,8 +54,20 @@ T0 = time.time()
 def log(*a):
     print(f"[{{time.time() - T0:7.0f}}s]", *a, flush=True)
 
+_ALL_INPUTS = None
+
 def find_inputs(pattern):
-    hits = sorted(glob.glob(os.path.join(IN_DIR, "**", pattern), recursive=True))
+    """Files under IN_DIR whose name matches pattern (directory listing is walked once and cached)."""
+    import fnmatch
+    global _ALL_INPUTS
+    if _ALL_INPUTS is None:
+        _ALL_INPUTS = []
+        for d, _, files in os.walk(IN_DIR, followlinks=True):
+            if any(f.endswith((".flac", ".wav", ".mp3")) for f in files[:50]) and len(files) > 1000:
+                # audio folders are huge; keep only non-audio files from them
+                files = [f for f in files if not f.endswith((".flac", ".wav", ".mp3"))]
+            _ALL_INPUTS += [os.path.join(d, f) for f in files]
+    hits = sorted(p for p in _ALL_INPUTS if fnmatch.fnmatch(os.path.basename(p), pattern))
     if not hits:
         raise FileNotFoundError(f"no input matches {{pattern!r}} under {{IN_DIR}}")
     return hits

@@ -44,8 +44,11 @@ produced by K3 (`model_v1/`). They do not depend on K1/K2/K4 finishing.
   - *Policy B (re-calibrated):* the strictest of the 1%-FPR thresholds computed separately on
     `asv_calib` and on `lib_calib`, so that each calibration domain stays at ≤ 1% false alarms
     (pooling them would let the larger ASVspoof set dominate).
-- **Uncertainty:** 95% bootstrap CIs (1,000 resamples, resampling speakers where speaker ids
-  exist); adaptation experiments use 5 seeds.
+- **Uncertainty:** 95% bootstrap CIs (1,000 resamples, resampling speakers) for EER, TPR@1%FPR
+  and Policy A/B FPR/TPR; adaptation experiments use 5 seeds. Note: `lib_calib` and `lib_val`
+  have only ~250 real recordings each, so the Policy B threshold and rule R3 rest on a handful of
+  false alarms and are noisy; k = 500 may use the whole adaptation pool (actual counts are logged).
+- **Precision:** embeddings are computed in fp32 (as in the CPU service), not fp16.
 - **Never used for any choice:** `asv_eval`, `itw_test`, `lib_test`, `saa_test`.
 
 ## 3. Data splits (implemented in `voiceguard.splits`, speaker-disjoint, seeded)
@@ -98,18 +101,20 @@ Estimated GPU use: ~4–5 h of the 30 h weekly quota.
   `drift_live`, so no recording is in both, and no recording repeats within a stream.
 - **Streams:** 2,400 requests, change point after 800.
   - S0 control: no change.
-  - S1 benign shift: real traffic gradually replaced by `itw_stream` real speech; S1b by `saa_val`
-    real speech (new accents / microphones). No new fakes.
+  - S1 benign shift: after the change point half of the real traffic comes from `itw_stream` real
+    speech (step change); S1b the same with `saa_val` real speech (new accents / microphones).
+    No new fakes.
   - S2/S3 attack: Piper / Kokoro fakes (seen voices, `lib_ref` sentences) make up 5%, 10% or 25% of
     traffic after the change point.
-  - Benign shifts replace 50% of the real traffic after the change point (step change).
 - **Signals per window** (W = 200 and 400): C2ST AUC on embeddings (PCA-32 + logistic regression,
   5-fold), per-request novelty rate (kNN distance to reference above its 99th percentile), score KS
   statistic, predicted-fake rate under Policy A, max PSI over audio statistics.
 - **Alarm protocol:** each signal's alarm threshold = 99th percentile of that signal on 20
-  calibration S0 streams; an alarm needs 2 consecutive windows above threshold.
+  calibration S0 streams; an alarm fires when 2 consecutive windows exceed the threshold, then the
+  counter resets. Detection is measured on post-change windows only (fresh counter), so the
+  minimum possible delay is 2W.
 - **Metrics** (20 test streams per scenario, different seeds from calibration): false alarms per
-  10k requests (S0), alarm rate under benign shifts (S1, S1b), detection delay in requests and
+  10k requests (S0 and pre-change windows), alarm rate under benign shifts (S1, S1b), detection delay in requests and
   detection rate within the 1,600 post-change requests (S2, S3).
 - Key question: which signals fire for attacks but not for benign shifts?
 

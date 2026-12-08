@@ -30,10 +30,15 @@ def assign_by_speaker(speakers: pd.Series, parts: dict[str, float], strata: pd.S
     spk = pd.DataFrame({"speaker": speakers.astype(str).values})
     spk["stratum"] = strata.astype(str).values if strata is not None else "all"
     table = spk.drop_duplicates("speaker").copy()
+    # strata too small to be split sensibly (e.g. languages with one speaker) are pooled together,
+    # otherwise rounding would send all of them to the same part
+    sizes = table.stratum.value_counts()
+    rare = set(sizes[sizes < 2 * len(names)].index)
+    table.loc[table.stratum.isin(rare), "stratum"] = "__pooled_rare__"
     out = {}
     for _, g in table.groupby("stratum"):
         g = g.assign(rank=_stable_rank(g.speaker, seed)).sort_values("rank")
-        bounds = np.round(np.cumsum(fracs) * len(g)).astype(int)
+        bounds = np.floor(np.cumsum(fracs) * len(g) + 0.5).astype(int)   # half-up, not banker's rounding
         start = 0
         for name, end in zip(names, bounds):
             for s in g.speaker.iloc[start:end]:

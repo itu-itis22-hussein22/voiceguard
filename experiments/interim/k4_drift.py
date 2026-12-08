@@ -8,7 +8,8 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from voiceguard.drift import SIGNALS, STAT_COLUMNS, ReferenceModel, calibrate_thresholds, first_alarm, window_signals
+from voiceguard.drift import (SIGNALS, STAT_COLUMNS, ReferenceModel, alarm_events, calibrate_thresholds,
+                              window_signals)
 from voiceguard.splits import _stable_rank
 
 STREAM_LEN, CHANGE_AT, REF_N, KNOWN_FAKE = 2400, 800, 1000, 0.05
@@ -106,7 +107,7 @@ cal_windows = {W: [] for W in WINDOWS}
 for i in range(N_CAL):
     idx = stream("none", 1000 + i)
     for W in WINDOWS:
-        cal_windows[W] += window_signals(ref, E[idx], S[idx], ST[idx], W)
+        cal_windows[W] += window_signals(ref, E[idx], S[idx], ST[idx], W, seed=1000 + i)
 THR = {W: calibrate_thresholds(cal_windows[W], 0.99) for W in WINDOWS}
 R["alarm_thresholds"] = THR
 log("calibrated", THR)
@@ -116,25 +117,36 @@ for sc in SCENARIOS:
         idx = stream(sc, seed)
         frac_fake_post = float((M.label.values[idx[CHANGE_AT:]] == 1).mean())
         for W in WINDOWS:
-            ws = window_signals(ref, E[idx], S[idx], ST[idx], W)
+            ws = window_signals(ref, E[idx], S[idx], ST[idx], W, seed=seed)
             for w in ws:
                 win_rows.append({"scenario": sc, "seed": seed, "W": W, **w})
             for sig in SIGNALS:
-                pos = first_alarm(ws, sig, THR[W][sig], consecutive=2)
-                alarm_rows.append({"scenario": sc, "seed": seed, "W": W, "signal": sig, "alarm_at": pos,
-                                   "early": pos is not None and pos <= CHANGE_AT,
-                                   "detected": pos is not None and pos > CHANGE_AT,
-                                   "delay": (pos - CHANGE_AT) if pos is not None and pos > CHANGE_AT else None,
+                pre = [w for w in ws if w["end"] <= CHANGE_AT]
+                pre_alarms = alarm_events(pre, sig, THR[W][sig], consecutive=2)
+                # detection is measured on post-change windows only, with a fresh counter, so an earlier
+                # false alarm cannot hide a later detection; minimum possible delay = 2 * W
+                post_alarms = alarm_events(ws, sig, THR[W][sig], consecutive=2, start_after=CHANGE_AT)
+                all_alarms = alarm_events(ws, sig, THR[W][sig], consecutive=2)
+                alarm_rows.append({"scenario": sc, "seed": seed, "W": W, "signal": sig,
+                                   "pre_change_alarms": len(pre_alarms),
+                                   "alarms_total": len(all_alarms),
+                                   "detected": len(post_alarms) > 0,
+                                   "delay": (post_alarms[0] - CHANGE_AT) if post_alarms else None,
                                    "fake_share_post": frac_fake_post})
     pd.DataFrame(alarm_rows).to_csv(os.path.join(OUT_DIR, "e2_alarms.csv"), index=False)
     log("scenario", sc, "done")
 pd.DataFrame(win_rows).to_csv(os.path.join(OUT_DIR, "e2_window_signals.csv"), index=False)
 
 A = pd.DataFrame(alarm_rows)
+A["any_pre_change_alarm"] = A.pre_change_alarms > 0
 summary = (A.groupby(["scenario", "W", "signal"])
-           .agg(streams=("seed", "size"), early_alarm_rate=("early", "mean"), detection_rate=("detected", "mean"),
-                median_delay=("delay", "median"))
+           .agg(streams=("seed", "size"),
+                pre_change_false_alarm_rate=("any_pre_change_alarm", "mean"),
+                pre_change_alarms_per_10k=("pre_change_alarms", lambda v: v.sum() / (len(v) * CHANGE_AT) * 1e4),
+                alarms_per_10k_whole_stream=("alarms_total", lambda v: v.sum() / (len(v) * STREAM_LEN) * 1e4),
+                detection_rate=("detected", "mean"), median_delay=("delay", "median"))
            .reset_index())
+# for the no-drift scenario every alarm is false: alarms_per_10k_whole_stream is the false-alarm rate
 summary.to_csv(os.path.join(OUT_DIR, "e2_summary.csv"), index=False)
 R["E2_summary"] = summary.round(3).to_dict(orient="records")
 R["runtime_min"] = round((time.time() - T0) / 60, 1)

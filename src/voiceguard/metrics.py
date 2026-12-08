@@ -98,4 +98,7 @@ def bootstrap_ci(fn, y, s, n_boot: int = 1000, seed: int = 0, alpha: float = 0.0
             except ValueError:
                 continue
     vals = np.asarray(vals, dtype=float)
+    vals = vals[np.isfinite(vals)]          # resamples without the needed class give nan
+    if len(vals) == 0:
+        return float("nan"), float("nan")
     return float(np.percentile(vals, 100 * alpha / 2)), float(np.percentile(vals, 100 * (1 - alpha / 2)))

@@ -19,8 +19,8 @@ from voiceguard.metrics import bootstrap_ci, eer, rates_at_threshold, threshold_
 
 LAYERS = [2, 4, 6, 9, 12]
 TARGET_FPR = 0.01
-NBOOT = 30 if DRY_RUN else 500
-KS = [5, 10] if DRY_RUN else [10, 50, 150, 500]
+NBOOT = 30 if DRY_RUN else 1000
+KS = [0, 5, 10] if DRY_RUN else [0, 10, 50, 150, 500]   # k=0 reproduces v1
 SEEDS = [0] if DRY_RUN else [0, 1, 2, 3, 4]
 POISON_K = 10 if DRY_RUN else 150
 POISON_FRACS = [0.3, 0.6]
@@ -101,8 +101,16 @@ def evaluate(s, m, thr, ci=False):
         out["tpr_at_1fpr_oracle"] = tpr_at_fpr(yy, ss, TARGET_FPR)
         if ci:
             out["eer_ci95"] = bootstrap_ci(lambda a, b: eer(a, b)[0], yy, ss, n_boot=NBOOT, groups=spk[m])
+            out["tpr_at_1fpr_oracle_ci95"] = bootstrap_ci(lambda a, b: tpr_at_fpr(a, b, TARGET_FPR), yy, ss,
+                                                          n_boot=NBOOT, groups=spk[m])
     for pol in ["A", "B"]:
         out[pol] = rates_at_threshold(yy, ss, thr[pol])
+        if ci:
+            for key, n in [("fpr", out["n_real"]), ("tpr", out["n_fake"])]:
+                if n:
+                    out[pol][f"{key}_ci95"] = bootstrap_ci(
+                        lambda a, b, t=thr[pol], k=key: rates_at_threshold(a, b, t)[k], yy, ss,
+                        n_boot=NBOOT, groups=spk[m])
     return out
 
 
@@ -149,10 +157,19 @@ R["E1"] = {"v1": {n: evaluate(s_v1, m, thr_v1, ci=True) for n, m in TEST_SETS.it
 save_json("k3_report.json", R)
 
 # AASIST baselines: ASVspoof/ITW from the feasibility run, LibriSpeech/TTS from K2b
+R["E1_aasist_errors"] = {}
 try:
     f1 = pd.read_csv(find_inputs("aasist_scores.csv")[0])
+except Exception:
+    f1 = None
+    R["E1_aasist_errors"]["load_f1"] = traceback.format_exc()[-800:]
+try:
     other = pd.read_csv(find_inputs("aasist_other.csv")[0])
-    for model_col in ["AASIST_raw", "AASIST-L_raw", "AASIST_trim"]:
+except Exception:
+    other = pd.DataFrame({"utt_id": [], "aasist_bona_score": []})
+    R["E1_aasist_errors"]["load_other"] = traceback.format_exc()[-800:]
+for model_col in (["AASIST_raw", "AASIST-L_raw", "AASIST_trim"] if f1 is not None else []):
+  try:
         fake_score = pd.concat([pd.Series(-f1[model_col].values, index=f1["utt"].astype(str)),
                                 pd.Series(-other["aasist_bona_score"].values, index=other["utt_id"].astype(str))
                                 if model_col == "AASIST_raw" else pd.Series(dtype=float)])
@@ -166,8 +183,8 @@ try:
                               if (m & ~np.isnan(s_a)).sum() > 0}
         if model_col == "AASIST_raw":
             s_aasist = s_a
-except Exception:
-    R["E1_aasist_error"] = traceback.format_exc()[-1500:]
+  except Exception:
+    R["E1_aasist_errors"][model_col] = traceback.format_exc()[-800:]
 save_json("k3_report.json", R)
 
 # min t-DCF on asv_eval (official tool from the AASIST repo; np.float removed in numpy>=1.24)
@@ -181,6 +198,7 @@ try:
     ev = sel(split="asv_eval")
     tdcf = {}
     for name, s in [("v1", s_v1)] + ([("AASIST_raw", s_aasist)] if "s_aasist" in dir() else []):
+      try:
         m = ev & ~np.isnan(s)
         fn = f"/tmp/cm_{name}.txt"
         with open(fn, "w") as f:
@@ -188,6 +206,8 @@ try:
                 f.write(f"{utt} {att if lab else '-'} {'spoof' if lab else 'bonafide'} {-sc}\n")  # tool: higher = real
         e, t = calculate_tDCF_EER(fn, asv_scores, f"/tmp/tdcf_{name}.txt")
         tdcf[name] = {"eer": float(e), "min_tdcf": float(t)}
+      except Exception:
+        tdcf[name] = {"error": traceback.format_exc()[-800:]}
     R["E1_min_tdcf_asv_eval"] = tdcf
 except Exception:
     R["E1_tdcf_error"] = traceback.format_exc()[-1500:]
@@ -253,7 +273,8 @@ def run_adapt(gen, k, seed, flip=0.0):
     clf = fit(np.vstack([Xtr, X_all[f_idx], X_all[r_idx]]), np.r_[ytr, f_lab, np.zeros(len(r_idx), int)])
     s = clf.decision_function(X_all)
     thr = thresholds(s)
-    row = {"generator": gen, "k": k, "seed": seed, "flip": flip, "thr_A": thr["A"], "thr_B": thr["B"]}
+    row = {"generator": gen, "k": k, "seed": seed, "flip": flip, "thr_A": thr["A"], "thr_B": thr["B"],
+           "n_fake_used": len(f_idx), "n_real_used": len(r_idx), "n_fake_labeled_real": int((f_lab == 0).sum())}
     for n, m in TEST_SETS.items():
         r = evaluate(s, m, thr)
         row[f"{n}_eer"] = r.get("eer")
@@ -274,7 +295,7 @@ def run_adapt(gen, k, seed, flip=0.0):
 
 for gen in GENS:
     for k in KS:
-        for seed in SEEDS:
+        for seed in (SEEDS if k > 0 else [0]):        # k=0 is deterministic (= v1)
             row, s, thr = run_adapt(gen, k, seed)
             rows.append(row)
             if gen == "piper" and k == KS[-2 if len(KS) > 1 else 0] and seed == 0:
@@ -291,8 +312,10 @@ for gen in GENS:
 D = pd.DataFrame(rows)
 D["poisoned"] = D.get("poisoned", False)
 D["poisoned"] = D["poisoned"].fillna(False).astype(bool)
-num = D.select_dtypes("number").columns.difference(["k", "seed", "flip"])
-G = D.groupby(["poisoned", "generator", "k", "flip"])[list(num) + ["accepted"]].agg(["mean", "std"]).round(3)
+for c in ["R1", "R2", "R3", "R4", "accepted"]:
+    D[c] = D[c].astype(float)                       # booleans -> rates in the summary
+num = D.select_dtypes("number").columns.difference(["k", "seed", "flip", "R1", "R2", "R3", "R4", "accepted"])
+G = D.groupby(["poisoned", "generator", "k", "flip"])[list(num) + ["R1", "R2", "R3", "R4", "accepted"]].agg(["mean", "std"]).round(3)
 G.columns = [f"{a}_{b}" for a, b in G.columns]          # flatten (metric, stat) for JSON/CSV
 G = G.reset_index()
 G.to_csv(os.path.join(OUT_DIR, "e3_summary.csv"), index=False)
@@ -301,22 +324,24 @@ save_json("k3_report.json", R)
 log("E3 done")
 
 # ---------------------------------------------------------------- E4: fairness
-try:
-    import statsmodels.api as sm
-    e4 = {}
-    models = {"v1": (s_v1, thr_v1), **scores_for_e4}
-    st = sel(split="saa_test")
-    for name, (s, thr) in models.items():
-        e4[name] = {}
-        for pol in ["A", "B"]:
+import statsmodels.api as sm
+
+e4 = {}
+models = {"v1": (s_v1, thr_v1), **scores_for_e4}
+st = sel(split="saa_test")
+for name, (s, thr) in models.items():
+    e4[name] = {}
+    for pol in ["A", "B"]:
+        try:
             flagged = (s[st] >= thr[pol]).astype(float)
             d = M[st].assign(flagged=flagged)
             d["non_native"] = (d.native_language != "english").astype(float)
-            res = {"overall_fpr": flagged.mean() * 100}
+            res = {"overall_fpr": flagged.mean() * 100, "n": int(len(d))}
             for grp, g in [("native", d[d.non_native == 0]), ("non_native", d[d.non_native == 1])]:
                 res[grp] = {"n": len(g), "fpr": g.flagged.mean() * 100,
                             "ci95": bootstrap_ci(lambda a, b: b.mean() * 100, np.zeros(len(g)), g.flagged.values,
                                                  n_boot=NBOOT)}
+            res["gap_non_native_minus_native"] = res["non_native"]["fpr"] - res["native"]["fpr"]
             res["by_gender"] = d.groupby("gender").flagged.agg(["size", "mean"]).assign(
                 mean=lambda t: t["mean"] * 100).to_dict(orient="index")
             big = d.native_language.value_counts()
@@ -324,27 +349,37 @@ try:
                                       .groupby("native_language").flagged.agg(["size", "mean"])
                                       .assign(mean=lambda t: t["mean"] * 100).sort_values("mean", ascending=False)
                                       .to_dict(orient="index"))
-            if 0 < flagged.sum() < len(flagged):
-                z = lambda c: (d[c] - d[c].mean()) / (d[c].std() + 1e-9)
-                Xl = pd.DataFrame({"non_native": d.non_native, "snr_z": z("est_snr_db"),
-                                   "rolloff_z": z("rolloff99_hz"), "duration_z": z("duration_s"),
-                                   "male": (d.gender == "M").astype(float)})
-                fitl = sm.Logit(d.flagged.values, sm.add_constant(Xl)).fit(disp=0)
-                ci = fitl.conf_int().loc["non_native"].values
-                res["logit_non_native_odds_ratio"] = {"or": float(np.exp(fitl.params["non_native"])),
-                                                      "ci95": [float(np.exp(ci[0])), float(np.exp(ci[1]))],
-                                                      "p": float(fitl.pvalues["non_native"])}
             e4[name][pol] = res
+        except Exception:
+            e4[name][pol] = {"error": traceback.format_exc()[-800:]}
+            continue
+        try:  # is the accent gap still there when recording quality is held fixed?
+            dl = d[d.gender.isin(["F", "M"])]                     # rows without sex are dropped, not merged
+            if 0 < dl.flagged.sum() < len(dl):
+                z = lambda c: (dl[c] - dl[c].mean()) / (dl[c].std() + 1e-9)
+                Xl = pd.DataFrame({"non_native": dl.non_native, "snr_z": z("est_snr_db"),
+                                   "rolloff_z": z("rolloff99_hz"), "duration_z": z("duration_s"),
+                                   "male": (dl.gender == "M").astype(float)})
+                fitl = sm.Logit(dl.flagged.values, sm.add_constant(Xl)).fit(disp=0)
+                ci = fitl.conf_int().loc["non_native"].values
+                e4[name][pol]["logit_non_native_odds_ratio"] = {
+                    "or": float(np.exp(fitl.params["non_native"])), "ci95": [float(np.exp(ci[0])), float(np.exp(ci[1]))],
+                    "p": float(fitl.pvalues["non_native"]), "n": int(len(dl))}
+            else:
+                e4[name][pol]["logit_non_native_odds_ratio"] = "skipped: no variation in flagged"
+        except Exception:
+            e4[name][pol]["logit_error"] = traceback.format_exc()[-800:]
+    try:
         lt = sel(split="lib_test", label=0)
-        e4[name]["lib_test_real_fpr_by_gender_B"] = {g: float((s[lt & sel(gender=g)] >= thr["B"]).mean() * 100)
-                                                      for g in ["F", "M"] if (lt & sel(gender=g)).sum()}
+        e4[name]["lib_test_real_fpr_by_gender"] = {
+            pol: {g: float((s[lt & sel(gender=g)] >= thr[pol]).mean() * 100) for g in ["F", "M"]
+                  if (lt & sel(gender=g)).sum()} for pol in ["A", "B"]}
         ev = sel(split="asv_eval")
         e4[name]["asv_eval_eer_by_gender"] = {g: eer(y[ev & sel(gender=g)], s[ev & sel(gender=g)])[0]
-                                              for g in ["F", "M"]
-                                              if len(np.unique(y[ev & sel(gender=g)])) == 2}
-    R["E4"] = e4
-except Exception:
-    R["E4_error"] = traceback.format_exc()[-1500:]
+                                              for g in ["F", "M"] if len(np.unique(y[ev & sel(gender=g)])) == 2}
+    except Exception:
+        e4[name]["gender_error"] = traceback.format_exc()[-800:]
+R["E4"] = e4
 R["runtime_min"] = round((time.time() - T0) / 60, 1)
 save_json("k3_report.json", R)
 log("DONE")

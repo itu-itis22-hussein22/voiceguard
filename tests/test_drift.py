@@ -1,6 +1,6 @@
 import numpy as np
 
-from voiceguard.drift import ReferenceModel, calibrate_thresholds, first_alarm, window_signals
+from voiceguard.drift import ReferenceModel, alarm_events, calibrate_thresholds, first_alarm, window_signals
 
 
 def _traffic(rng, n, shift=0.0, frac=1.0, dim=48):
@@ -52,3 +52,19 @@ def test_alarm_protocol_end_to_end():
     wins = window_signals(ref, *stream, window=200)
     pos = first_alarm(wins, "novelty_rate", thr["novelty_rate"], consecutive=2)
     assert pos is not None and pos > 600
+
+
+def test_alarm_events_reset_and_start_after():
+    wins = [{"end": 200 * (i + 1), "x": v} for i, v in enumerate([5, 5, 0, 5, 5, 5, 5])]
+    assert alarm_events(wins, "x", 1.0) == [400, 1000, 1400]
+    # counting only after position 600: windows ending at 800.. -> run starts fresh
+    assert alarm_events(wins, "x", 1.0, start_after=600) == [1000, 1400]
+    assert first_alarm(wins, "x", 1.0, start_after=1200) is None
+
+
+def test_c2st_is_reproducible_given_seed():
+    rng = np.random.default_rng(3)
+    e, s, st = _traffic(rng, 600)
+    ref = ReferenceModel(e, s, st, threshold=0.0)
+    w = _traffic(rng, 200, shift=1.0, frac=0.5)
+    assert ref.c2st_auc(w[0], seed=7) == ref.c2st_auc(w[0], seed=7)

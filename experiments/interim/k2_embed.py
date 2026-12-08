@@ -90,10 +90,14 @@ def lib_manifest():
     man = find_inputs("lib_manifest.csv")[0]
     root = os.path.dirname(man)
     m = pd.read_csv(man)
-    for tname in m.tar.unique():
-        with tarfile.open(os.path.join(root, tname)) as t:
-            t.extractall("/tmp/lib", filter="data")
-    m["path"] = "/tmp/lib/" + m.member
+    if all(os.path.exists(os.path.join(root, t)) for t in m.tar.unique()):
+        for tname in m.tar.unique():
+            with tarfile.open(os.path.join(root, tname)) as t:
+                t.extractall("/tmp/lib", filter="data")
+        m["path"] = "/tmp/lib/" + m.member
+    else:  # Kaggle may already have unpacked the archives
+        m["path"] = root + "/" + m.member
+        assert m.path.map(os.path.exists).all(), "K1 audio not found (neither tar nor unpacked files)"
     m = m.rename(columns={"duration_s": "duration_manifest_s"})
     return m.drop(columns=["tar", "member"])
 
@@ -102,9 +106,13 @@ if PART == "asv":
     M = asv_manifest()
 else:
     M = pd.concat([itw_manifest(), saa_manifest(), lib_manifest()], ignore_index=True)
+# speaker ids from different corpora can collide (e.g. "84"): prefix them with the corpus
+prefix = M.source.map({"asvspoof2019": "asv_", "itw": "itw_", "saa": "saa_"}).fillna("ls_")
+M["speaker"] = prefix + M.speaker.astype(str)
 if DRY_RUN:
     M = M.groupby(["source", "split", "label"], group_keys=False).apply(lambda g: g.head(24)).reset_index(drop=True)
 report["counts"] = M.groupby(["source", "split", "label"]).size().reset_index(name="n").to_dict(orient="records")
+report["speakers_per_split"] = M.groupby(["source", "split"]).speaker.nunique().reset_index(name="n").to_dict(orient="records")
 log("manifest", len(M), M.groupby(["source", "split"]).size().to_dict())
 
 
@@ -153,8 +161,7 @@ with torch.no_grad():
     for bi, (x, st, ok) in enumerate(dl):
         x = x.to(dev, non_blocking=True)
         x = (x - x.mean(1, keepdim=True)) / (x.std(1, keepdim=True) + 1e-7)
-        with torch.autocast(dev.type, dtype=torch.float16, enabled=dev.type == "cuda"):
-            hs = w2v(x, output_hidden_states=True).hidden_states
+        hs = w2v(x, output_hidden_states=True).hidden_states   # fp32, same as the CPU service
         for L in LAYERS:
             emb[L].append(hs[L].float().mean(1).cpu().numpy().astype(np.float16))
         stats.append(st.numpy())
