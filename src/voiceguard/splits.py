@@ -48,6 +48,7 @@ ASV_DEV_PARTS = {"asv_calib": 0.5, "asv_val": 0.5}                 # ASVspoof de
 ITW_PARTS = {"itw_stream": 0.5, "itw_test": 0.5}                   # In-the-Wild, by speaker
 LIB_PARTS = {"lib_ref": 0.25, "lib_adapt": 0.25, "lib_calib": 0.125, "lib_val": 0.125, "lib_test": 0.25}
 SAA_PARTS = {"saa_val": 0.5, "saa_test": 0.5}                      # Speech Accent Archive, by speaker
+DRIFT_PARTS = {"drift_ref": 0.5, "drift_live": 0.5}                # LibriSpeech dev/test-other, by speaker
 
 # TTS voices: "seen" voices are used for adaptation / calibration / validation / drift streams,
 # "unseen" voices appear only in lib_test (to test generalization to new voices).

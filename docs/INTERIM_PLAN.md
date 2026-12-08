@@ -41,8 +41,9 @@ produced by K3 (`model_v1/`). They do not depend on K1/K2/K4 finishing.
 - **Thresholds (three policies, always reported separately):**
   - *Benchmark:* EER and TPR @ 1% FPR computed on each test set itself (oracle).
   - *Policy A (lab threshold):* fixed on `asv_calib` at 1% FPR, then applied unchanged.
-  - *Policy B (re-calibrated):* fixed at 1% FPR on `asv_calib` ∪ `lib_calib` (includes the new
-    domain and seen-voice fakes of the new generator).
+  - *Policy B (re-calibrated):* the strictest of the 1%-FPR thresholds computed separately on
+    `asv_calib` and on `lib_calib`, so that each calibration domain stays at ≤ 1% false alarms
+    (pooling them would let the larger ASVspoof set dominate).
 - **Uncertainty:** 95% bootstrap CIs (1,000 resamples, resampling speakers where speaker ids
   exist); adaptation experiments use 5 seeds.
 - **Never used for any choice:** `asv_eval`, `itw_test`, `lib_test`, `saa_test`.
@@ -55,8 +56,9 @@ produced by K3 (`model_v1/`). They do not depend on K1/K2/K4 finishing.
 | ASVspoof 2019 LA dev (by speaker, stratified by gender) | `asv_calib` / `asv_val` | ~12.4k / ~12.4k | layer + threshold choice / acceptance rules |
 | ASVspoof 2019 LA eval | `asv_eval` | 71,237 | final test only |
 | In-the-Wild (by speaker) | `itw_stream` / `itw_test` | ~16k / ~16k | drift streams (benign shift) / final test |
-| LibriSpeech dev-clean + test-clean (80 speakers, gender-balanced, 4–12 s utterances, ≤25 per speaker) | `lib_ref` 20 spk / `lib_adapt` 20 / `lib_calib` 10 / `lib_val` 10 / `lib_test` 20 | ~500 / 500 / 250 / 250 / 500 real | drift reference traffic / adaptation pool / Policy B threshold / acceptance rules / final test |
+| LibriSpeech dev-clean + test-clean (80 speakers, gender-balanced, 4–12 s utterances, ≤25 per speaker) | `lib_ref` 20 spk / `lib_adapt` 20 / `lib_calib` 10 / `lib_val` 10 / `lib_test` 20 | ~500 / 500 / 250 / 250 / 500 real | source sentences for the drift-attack fakes / adaptation pool / Policy B threshold / acceptance rules / final test |
 | Our TTS (Piper, Kokoro) — same sentences as the LibriSpeech split | same split names | one fake per sentence per generator; `lib_test` gets a seen-voice **and** an unseen-voice version | as above; unseen voices only in `lib_test` |
+| LibriSpeech dev-other + test-other (by speaker, gender-balanced, 3–15 s) | `drift_ref` / `drift_live` | ~2,900 / ~2,900 real | real traffic for the drift experiment only: reference window / live stream (no recording appears in both) |
 | Speech Accent Archive (by speaker, stratified by native language) | `saa_val` / `saa_test` | ~1,070 / ~1,070 real | fairness acceptance rule / fairness test |
 
 Seen voices — Piper: lessac, amy, alan (GB); Kokoro: af_heart, am_michael, bf_emma.
@@ -64,15 +66,16 @@ Unseen voices — Piper: ryan, jenny (GB); Kokoro: af_bella, am_fenrir, bm_georg
 
 ## 4. Kaggle jobs (run order, inputs/outputs, cost)
 
-Every job is first pushed once with `DRY_RUN = True` (tiny subsets, < 10 min) to catch errors;
-only then the full run is pushed. Shared code is uploaded as a private Kaggle dataset
-`sudilay/voiceguard-src` (this repo's `src/`) so the jobs import exactly the code in the repo.
+Every job is first pushed once as a separate `-dry` job (tiny subsets, < 10 min) to catch errors;
+only then the full run is pushed. `experiments/interim/build.py` embeds this repo's
+`src/voiceguard` into each job script, so the jobs run exactly the code in the repo.
+K3 and K4 are also run locally on synthetic data before pushing.
 
 | Job | Hardware | Inputs | Outputs | Est. time |
 |---|---|---|---|---|
-| K1 `voiceguard-k1-tts` | GPU (Kokoro) + CPU (Piper) | LibriSpeech dev/test-clean (download) | `lib_manifest.csv`, ~2,000 real + ~5,000 TTS FLAC files | ~40 min |
+| K1 `voiceguard-k1-tts` | GPU (Kokoro) + CPU (Piper) | LibriSpeech dev/test-clean and dev/test-other (download) | `lib_manifest.csv`, ~2,000 + ~5,800 real and ~5,000 TTS FLAC files (in tar archives) | ~45 min |
 | K2a `voiceguard-k2-embed-asv` | GPU | ASVspoof 2019 LA | embeddings (5 layers, fp16) + stats + manifest for 121,461 files | ~1.5–2.5 h (slow dataset reads) |
-| K2b `voiceguard-k2-embed-other` | GPU | ITW, SAA, K1 output | same for ~41k files + **AASIST scores on LibriSpeech/TTS files** | ~45–60 min |
+| K2b `voiceguard-k2-embed-other` | GPU | ITW, SAA, K1 output | same for ~47k files + **AASIST scores on LibriSpeech/TTS files** | ~60 min |
 | K3 `voiceguard-k3-experiments` | CPU | K2a, K2b, F1 AASIST scores | E1/E3/E4 results, `model_v1/`, MLflow file store | ~20–40 min |
 | K4 `voiceguard-k4-drift` | CPU | K2a, K2b, K3 `model_v1` | E2 results | ~30–60 min |
 
@@ -90,22 +93,24 @@ Estimated GPU use: ~4–5 h of the 30 h weekly quota.
 - Layer ablation (2, 4, 6, 9, 12) — selection on `asv_calib`, reported on test sets for transparency.
 
 ### E2 — RQ2: label-free drift detection (K4)
-- **Baseline traffic:** 95% real (`lib_ref`) + 5% known fakes (ASVspoof dev spoof).
-  **Reference window:** 1,000 requests of baseline traffic.
-- **Streams:** 6,000 requests, change point after 2,000.
+- **Baseline traffic:** 95% real + 5% known fakes (ASVspoof dev spoof). The reference window
+  (1,000 requests) takes its real speech from `drift_ref`; the live streams take theirs from
+  `drift_live`, so no recording is in both, and no recording repeats within a stream.
+- **Streams:** 2,400 requests, change point after 800.
   - S0 control: no change.
   - S1 benign shift: real traffic gradually replaced by `itw_stream` real speech; S1b by `saa_val`
     real speech (new accents / microphones). No new fakes.
   - S2/S3 attack: Piper / Kokoro fakes (seen voices, `lib_ref` sentences) make up 5%, 10% or 25% of
     traffic after the change point.
-- **Signals per window** (W = 250 and 500): C2ST AUC on embeddings (PCA-32 + logistic regression,
+  - Benign shifts replace 50% of the real traffic after the change point (step change).
+- **Signals per window** (W = 200 and 400): C2ST AUC on embeddings (PCA-32 + logistic regression,
   5-fold), per-request novelty rate (kNN distance to reference above its 99th percentile), score KS
   statistic, predicted-fake rate under Policy A, max PSI over audio statistics.
 - **Alarm protocol:** each signal's alarm threshold = 99th percentile of that signal on 20
   calibration S0 streams; an alarm needs 2 consecutive windows above threshold.
 - **Metrics** (20 test streams per scenario, different seeds from calibration): false alarms per
   10k requests (S0), alarm rate under benign shifts (S1, S1b), detection delay in requests and
-  detection rate within 4,000 requests (S2, S3).
+  detection rate within the 1,600 post-change requests (S2, S3).
 - Key question: which signals fire for attacks but not for benign shifts?
 
 ### E3 — RQ3: safe adaptation (K3)

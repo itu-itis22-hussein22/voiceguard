@@ -31,3 +31,6 @@ __pycache__/
 .DS_Store
 .env
 kaggle.json
+
+# generated Kaggle job folders
+experiments/interim/build/
