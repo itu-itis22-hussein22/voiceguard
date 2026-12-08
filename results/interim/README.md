@@ -11,6 +11,7 @@ splits were never used for any choice.
 | K3 | E1, E3, E4, `model_v1`, MLflow tracking (63 runs) | `k3/` and [`models/v1/`](../../models/v1) |
 | K4 | E2 drift experiment | `k4/` |
 | K5 | E3b: adaptation with Piper and Kokoro together, candidate `model_v2` (3.5 min, CPU) | `k5/` and [`models/v2/`](../../models/v2) |
+| K7 | Export of the E3 Piper-only / Kokoro-only models (no new experiment) | `k7/` and [`models/ablations/`](../../models/ablations) |
 | K6 | E4b: accent mitigation, v2 data + 80% of the accent speakers, 5-fold (0.6 min, CPU) | `k6/` and [`models/v3/`](../../models/v3) |
 
 Kaggle jobs: `voiceguard-k1-tts`, `voiceguard-k2-embed-asv`, `voiceguard-k2-embed-other`,

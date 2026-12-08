@@ -1,0 +1,15 @@
+{
+ "model_name": "voiceguard-detector",
+ "version": "e3_kokoro_k472",
+ "encoder": "facebook/wav2vec2-base",
+ "layer": 4,
+ "preprocess_version": "pp-1.0",
+ "classifier": "StandardScaler + LogisticRegression(C=0.1, class_weight=balanced)",
+ "score_convention": "decision_function; higher = fake",
+ "thresholds": {
+  "policy_A_1pct_fpr_on_asv_calib": 7.778769404163399,
+  "policy_B_strictest_of_asv_and_lib_calib": 7.778769404163399
+ },
+ "trained_on": "ASVspoof 2019 LA train (25380) + 472 kokoro fakes (seen voices) + 472 real LibriSpeech (lib_adapt), sampling seed 0",
+ "sklearn_version": "1.6.1"
+}

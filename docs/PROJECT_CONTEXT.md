@@ -88,6 +88,8 @@ from these outputs) to use them. `results/interim/k1/lib_manifest.csv` lists eve
 - **Candidate v2** ([`models/v2`](../models/v2)): same as v1 plus 944 Piper+Kokoro fakes (seen voices) and
   472 real LibriSpeech recordings. Passed R1–R4; **not promoted yet** (see Section 8).
 
+All model versions and their numbers: [`models/README.md`](../models/README.md).
+
 ## 6. What was done, in order
 
 1. **Planning and feasibility (F0–F7, Kaggle)** – data checks, shortcut check, AASIST reproduction
@@ -106,6 +108,7 @@ from these outputs) to use them. `results/interim/k1/lib_manifest.csv` lists eve
 | K4 | E2 drift: 5 label-free signals, no-change / benign / attack streams, 20 repetitions | 9 min |
 | K5 | E3b: adaptation with Piper **and** Kokoro together → candidate v2 | 3.5 min |
 | K6 | E4b: accent mitigation, v2 data + 80% of the accent speakers, 5-fold → ablation model v3 | 0.6 min |
+| K7 | Export of the E3 single-generator models (Piper-only, Kokoro-only) as artifacts | 1 min |
 
 How the jobs are built: `python experiments/interim/build.py [--dry] <job>` writes `experiments/interim/build/<job>/`
 (the template plus an embedded copy of `src/voiceguard`), then `kaggle kernels push -p <that folder>`.

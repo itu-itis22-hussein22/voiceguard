@@ -1,0 +1,26 @@
+{
+ "e3_piper_k472": {
+  "asv_eval": 7.76,
+  "itw_test": 20.76,
+  "lib_test_piper_seen": 3.99,
+  "lib_test_piper_unseen": 30.25,
+  "lib_test_kokoro_seen": 20.38,
+  "lib_test_kokoro_unseen": 22.69
+ },
+ "e3_kokoro_k472": {
+  "asv_eval": 8.77,
+  "itw_test": 23.41,
+  "lib_test_piper_seen": 15.13,
+  "lib_test_piper_unseen": 30.46,
+  "lib_test_kokoro_seen": 6.09,
+  "lib_test_kokoro_unseen": 21.85
+ },
+ "e3_piper_k150": {
+  "asv_eval": 7.75,
+  "itw_test": 20.65,
+  "lib_test_piper_seen": 11.34,
+  "lib_test_piper_unseen": 37.61,
+  "lib_test_kokoro_seen": 28.78,
+  "lib_test_kokoro_unseen": 29.2
+ }
+}

@@ -36,8 +36,6 @@ kaggle.json
 experiments/interim/build/
 
 # small, versioned outputs that the team needs
-!models/v1/model.joblib
-!models/v2/model.joblib
-!models/v3/model.joblib
+!models/**/model.joblib
 !results/interim/**/*.gz
 /mlops_proposal.pdf
