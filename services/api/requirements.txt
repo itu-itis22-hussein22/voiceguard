@@ -1,0 +1,13 @@
+# CPU-only service. torch is installed separately in the Dockerfile from the CPU index (much smaller image).
+numpy>=1.24
+pandas>=2.0
+scikit-learn==1.6.1   # must match the version that pickled models/*/model.joblib
+joblib
+soundfile>=0.12
+librosa>=0.10
+transformers>=4.40
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+gradio>=4.40
+httpx

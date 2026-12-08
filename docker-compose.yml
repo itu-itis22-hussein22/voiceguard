@@ -1,0 +1,12 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    image: voiceguard-api
+    ports:
+      - "8000:8000"
+    environment:
+      DEFAULT_MODEL: ${DEFAULT_MODEL:-v1}   # DEFAULT_MODEL=v2 docker compose up -> v2 is the default (rollback: set it back)
+      UNCERTAIN_MARGIN: ${UNCERTAIN_MARGIN:-0}
+    restart: unless-stopped
