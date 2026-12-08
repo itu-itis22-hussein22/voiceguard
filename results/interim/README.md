@@ -6,7 +6,7 @@ splits were never used for any choice.
 
 | Job | What it did | Output here |
 |---|---|---|
-| K1 | 2,049 real LibriSpeech sentences (80 speakers), 4,493 real drift-traffic recordings, 4,760 TTS fakes (Piper + Kokoro, seen and unseen voices), 0 failures | `k1/k1_report.json`, `k1/lib_manifest.csv` |
+| K1 | 1,904 real LibriSpeech sentences (80 speakers), 4,493 real drift-traffic recordings, 4,760 TTS fakes (Piper + Kokoro, seen and unseen voices), 0 failures | `k1/k1_report.json`, `k1/lib_manifest.csv` |
 | K2 | Embeddings + audio statistics for all 166,535 files (ASVspoof, In-the-Wild, Speech Accent Archive, LibriSpeech, TTS), 0 failures; AASIST scores for LibriSpeech/TTS | `k2/*.json` (embeddings stay on Kaggle) |
 | K3 | E1, E3, E4, `model_v1`, MLflow tracking (63 runs) | `k3/` and [`models/v1/`](../../models/v1) |
 | K4 | E2 drift experiment | `k4/` |
