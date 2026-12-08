@@ -18,14 +18,19 @@ import pandas as pd
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-from voiceguard.preprocess import PREPROCESS_VERSION, audio_stats, canonical, load_audio
+from voiceguard.preprocess import (PREPROCESS_VERSION, audio_stats, fixed_window, load_audio, normalize_rms,
+                                   trim_silence)
 from voiceguard.splits import ASV_DEV_PARTS, ITW_PARTS, SAA_PARTS, assign_by_speaker
 
 PART = PARAMS["PART"]
 LAYERS = [2, 4, 6, 9, 12]
-STATS = ["duration_s", "silence_ratio", "rms_dbfs", "peak", "rolloff99_hz", "est_snr_db"]
+RAW_LAYERS = [2, 4]          # embeddings of the UNPROCESSED first 4 s, for the shortcut ablation (RQ1)
+STATS = ["duration_s", "silence_ratio", "rms_dbfs", "peak", "rolloff99_hz", "est_snr_db", "duration_trimmed_s"]
 BATCH = 32
-report = {"part": PART, "dry_run": DRY_RUN, "preprocess_version": PREPROCESS_VERSION, "layers": LAYERS}
+import transformers
+report = {"part": PART, "dry_run": DRY_RUN, "preprocess_version": PREPROCESS_VERSION, "layers": LAYERS,
+          "raw_layers": RAW_LAYERS, "versions": {"torch": torch.__version__, "transformers": transformers.__version__,
+                                                 "numpy": np.__version__, "pandas": pd.__version__}}
 
 
 # ---------------------------------------------------------------- manifests
@@ -128,10 +133,14 @@ class DS(Dataset):
         try:
             x = load_audio(self.paths[i])
             st = audio_stats(x)
-            w = canonical(x)
-            return torch.from_numpy(w), torch.tensor([st[k] for k in STATS], dtype=torch.float32), True
+            xt = trim_silence(x)
+            st["duration_trimmed_s"] = len(xt) / 16000
+            w = fixed_window(normalize_rms(xt))          # == canonical(x)
+            raw = fixed_window(x)                          # no trimming, no loudness normalization
+            return (torch.from_numpy(w), torch.from_numpy(raw.astype(np.float32)),
+                    torch.tensor([st[k] for k in STATS], dtype=torch.float32), True)
         except Exception:
-            return torch.zeros(64000), torch.zeros(len(STATS)), False
+            return torch.zeros(64000), torch.zeros(64000), torch.zeros(len(STATS)), False
 
 
 from transformers import Wav2Vec2Model
@@ -139,6 +148,7 @@ from transformers import Wav2Vec2Model
 dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 w2v = Wav2Vec2Model.from_pretrained("facebook/wav2vec2-base").to(dev).eval()
 emb = {L: [] for L in LAYERS}
+emb_raw = {L: [] for L in RAW_LAYERS}
 stats, oks = [], []
 
 
@@ -153,17 +163,20 @@ def flush(final=False):
     meta.drop(columns=["path"]).to_csv(os.path.join(OUT_DIR, f"meta_{PART}.csv"), index=False)
     for L in LAYERS:
         np.save(os.path.join(OUT_DIR, f"emb_{PART}_L{L}.npy"), np.concatenate(emb[L]).astype(np.float16))
+    for L in RAW_LAYERS:
+        np.save(os.path.join(OUT_DIR, f"embraw_{PART}_L{L}.npy"), np.concatenate(emb_raw[L]).astype(np.float16))
     log("flushed", n, "rows", "(final)" if final else "")
 
 
 dl = DataLoader(DS(M.path), batch_size=BATCH, num_workers=4, pin_memory=True)
 with torch.no_grad():
-    for bi, (x, st, ok) in enumerate(dl):
-        x = x.to(dev, non_blocking=True)
-        x = (x - x.mean(1, keepdim=True)) / (x.std(1, keepdim=True) + 1e-7)
-        hs = w2v(x, output_hidden_states=True).hidden_states   # fp32, same as the CPU service
-        for L in LAYERS:
-            emb[L].append(hs[L].float().mean(1).cpu().numpy().astype(np.float16))
+    for bi, (x, xr, st, ok) in enumerate(dl):
+        for inp, store, layers in [(x, emb, LAYERS), (xr, emb_raw, RAW_LAYERS)]:
+            inp = inp.to(dev, non_blocking=True)
+            inp = (inp - inp.mean(1, keepdim=True)) / (inp.std(1, keepdim=True) + 1e-7)
+            hs = w2v(inp, output_hidden_states=True).hidden_states   # fp32, same as the CPU service
+            for L in layers:
+                store[L].append(hs[L].float().mean(1).cpu().numpy().astype(np.float16))
         stats.append(st.numpy())
         oks.append(ok.numpy().astype(bool))
         if bi % 200 == 0:

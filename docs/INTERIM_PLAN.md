@@ -94,6 +94,8 @@ Estimated GPU use: ~4–5 h of the 30 h weekly quota.
   scores from K2b).
 - min t-DCF on `asv_eval` for AASIST and v1 (official ASV scores; numpy fix for `np.float`).
 - Layer ablation (2, 4, 6, 9, 12) — selection on `asv_calib`, reported on test sets for transparency.
+- Shortcut ablation for our model: same layer and classifier trained on embeddings of the
+  unprocessed audio (no trimming, no loudness normalization; layers 2 and 4) vs. canonical.
 
 ### E2 — RQ2: label-free drift detection (K4)
 - **Baseline traffic:** 95% real + 5% known fakes (ASVspoof dev spoof). The reference window
@@ -167,6 +169,6 @@ Estimated GPU use: ~4–5 h of the 30 h weekly quota.
 | Job | Files |
 |---|---|
 | K1 | `lib_manifest.csv` (every LibriSpeech/TTS file with split, voice, generator, duration), `k1_report.json` (counts, failures, generation time) |
-| K2a / K2b | `meta_*.csv` (manifest + audio statistics per file), `emb_*_L*.npy`, `aasist_other.csv`, `k2_*_report.json` (counts, speakers per split, failed files) |
+| K2a / K2b | `meta_*.csv` (manifest + audio statistics incl. trimmed duration per file), `emb_*_L*.npy`, `embraw_*_L*.npy` (unprocessed audio, layers 2 and 4), `aasist_other.csv`, `k2_*_report.json` (counts, speakers per split, failed files) |
 | K3 | `k3_report.json` (E1 with 95% CIs, min t-DCF, thresholds, E3 summary, E4), `e1_layer_ablation.csv`, `e3_adaptation_runs.csv`, `e3_summary.csv`, `scores_per_file.csv.gz` (v1 and AASIST score for every file), `scores_adapted_piper_k150.csv.gz`, `model_v1/`, `mlruns/` |
 | K4 | `k4_report.json`, `e2_summary.csv` (false alarms per 10k, detection rate, delay per scenario/signal/window), `e2_alarms.csv` (per stream), `e2_window_signals.csv` (every window, for plots) |

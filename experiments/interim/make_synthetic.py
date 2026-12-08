@@ -37,7 +37,8 @@ def emb(n, shifts):
 def stats(n, snr=30.0):
     return pd.DataFrame({"duration_s": rng.uniform(2, 8, n), "silence_ratio": rng.uniform(0, .4, n),
                          "rms_dbfs": rng.normal(-25, 3, n), "peak": rng.uniform(.2, 1, n),
-                         "rolloff99_hz": rng.normal(6000, 800, n), "est_snr_db": rng.normal(snr, 5, n)})
+                         "rolloff99_hz": rng.normal(6000, 800, n), "est_snr_db": rng.normal(snr, 5, n),
+                         "duration_trimmed_s": rng.uniform(1.5, 7, n)})
 
 
 def block(n, split, label, source, shifts, speakers, **extra):
@@ -62,6 +63,9 @@ def write(part, blocks):
     m.to_csv(f"{out}/meta_{part}.csv", index=False)
     for L in LAYERS:
         np.save(f"{out}/emb_{part}_L{L}.npy", np.vstack(embs[L]))
+    for L in [2, 4]:  # "raw" embeddings: same signal plus a silence-like shortcut aligned with the label
+        raw = np.vstack(embs[L]).astype(float) + np.outer(m.label.values, DIRS["fake"]) * 0.5
+        np.save(f"{out}/embraw_{part}_L{L}.npy", raw.astype(np.float16))
     return m
 
 

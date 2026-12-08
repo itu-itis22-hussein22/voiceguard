@@ -25,7 +25,9 @@ SEEDS = [0] if DRY_RUN else [0, 1, 2, 3, 4]
 POISON_K = 10 if DRY_RUN else 150
 POISON_FRACS = [0.3, 0.6]
 GENS = ["piper", "kokoro"]
-R = {"dry_run": DRY_RUN, "target_fpr": TARGET_FPR}
+import sklearn as _sk
+R = {"dry_run": DRY_RUN, "target_fpr": TARGET_FPR,
+     "versions": {"numpy": np.__version__, "pandas": pd.__version__, "sklearn": _sk.__version__}}
 
 # ---------------------------------------------------------------- load
 metas, embs = [], {L: [] for L in LAYERS}
@@ -154,6 +156,25 @@ s_v1 = clf_v1.decision_function(X(BEST))
 thr_v1 = thresholds(s_v1)
 R["v1_thresholds"] = thr_v1
 R["E1"] = {"v1": {n: evaluate(s_v1, m, thr_v1, ci=True) for n, m in TEST_SETS.items()}}
+save_json("k3_report.json", R)
+
+# Shortcut ablation for OUR model (RQ1): same layer, same classifier, embeddings of the unprocessed audio
+R["E1_shortcut_ablation"] = {}
+for L in [2, 4]:
+    try:
+        raw = np.vstack([np.load(find_inputs(f"embraw_{p}_L{L}.npy")[0]) for p in ["asv", "other"]])[keep]
+        clf_raw = fit(raw[tr].astype(np.float32), y[tr])
+        s_raw = clf_raw.decision_function(raw.astype(np.float32))
+        clf_can = fit(X(L, tr), y[tr])
+        s_can = clf_can.decision_function(X(L))
+        res = {}
+        for name, s_ in [("raw", s_raw), ("canonical", s_can)]:
+            thr_ = thresholds(s_)
+            res[name] = {"asv_calib_eer": eer(y[cal], s_[cal])[0],
+                         **{n: evaluate(s_, m, thr_, ci=True) for n, m in TEST_SETS.items()}}
+        R["E1_shortcut_ablation"][f"layer{L}"] = res
+    except Exception:
+        R["E1_shortcut_ablation"][f"layer{L}"] = {"error": traceback.format_exc()[-800:]}
 save_json("k3_report.json", R)
 
 # AASIST baselines: ASVspoof/ITW from the feasibility run, LibriSpeech/TTS from K2b
