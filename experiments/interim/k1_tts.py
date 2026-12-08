@@ -147,7 +147,10 @@ try:
 import json, time, traceback, numpy as np, pandas as pd, soundfile as sf
 from kokoro import KPipeline
 J = pd.read_csv("/tmp/k_jobs.csv")
-pipes = {"a": KPipeline(lang_code="a", device="cuda"), "b": KPipeline(lang_code="b", device="cuda")}
+import torch
+dev = "cuda" if torch.cuda.is_available() else "cpu"
+print("kokoro device", dev, flush=True)
+pipes = {"a": KPipeline(lang_code="a", device=dev), "b": KPipeline(lang_code="b", device=dev)}
 meta = []
 for r in J.itertuples():
     try:
