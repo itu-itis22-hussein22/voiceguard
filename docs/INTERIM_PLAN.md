@@ -7,21 +7,23 @@ RQ1–RQ3 and fairness, and (2) get a first version of every system component in
 
 Status legend: ☐ not started · ◐ in progress · ☑ done
 
+**Update (8 Dec):** K1–K4 are done; results in [`results/interim/README.md`](../results/interim/README.md), model in [`models/v1/`](../models/v1). S1 can now use the real model.
+
 ---
 
 ## 1. Work packages and owners
 
 | ID | Task | Owner | Definition of done |
 |---|---|---|---|
-| **R0** | Repo, shared package `src/voiceguard` (preprocessing, metrics, splits), tests | Sude | `pytest` green; docs in `docs/` |
-| **K1** | TTS data generation v2 (Kaggle) | Sude | manifest + audio for all LibriSpeech splits, seen/unseen voices |
-| **K2** | Embedding cache (Kaggle, GPU) | Sude | one embedding + audio-stats row for every file in every split |
-| **K3** | Experiments E1, E3, E4 + model export (Kaggle, CPU) | Sude | result JSON/CSV + `model_v1/` artifact + MLflow runs |
-| **K4** | Drift experiment E2 (Kaggle, CPU) | Sude | result JSON/CSV with delay / false alarms per signal |
-| **D1** | Data pipeline: manifest builder, validation report, `dvc.yaml` | Ayah | `dvc repro` builds manifests from the Kaggle sources; validation report with schema + shortcut AUC |
-| **S1** | Prediction service: FastAPI `/healthz`, `/v1/predict`, Dockerfile | Oguzhan | `docker compose up` → upload a WAV → JSON with `p_spoof`, `decision`, `model_version`, `latency_ms`; uses `model_v1/` from K3 and `voiceguard.preprocess` |
-| **M1** | Monitoring: prediction log (SQLite), drift signals module, `/metrics` endpoint | Furkan | the service writes one log row per request; `monitoring/drift.py` computes the E2 signals on a window of logs |
-| **P1** | Progress report (ICLR template on Overleaf) | all | see Section 7 |
+| ☑ **R0** | Repo, shared package `src/voiceguard` (preprocessing, metrics, splits), tests | Sude | `pytest` green; docs in `docs/` |
+| ☑ **K1** | TTS data generation v2 (Kaggle) | Sude | manifest + audio for all LibriSpeech splits, seen/unseen voices |
+| ☑ **K2** | Embedding cache (Kaggle, GPU) | Sude | one embedding + audio-stats row for every file in every split |
+| ☑ **K3** | Experiments E1, E3, E4 + model export (Kaggle, CPU) | Sude | result JSON/CSV + `model_v1/` artifact + MLflow runs |
+| ☑ **K4** | Drift experiment E2 (Kaggle, CPU) | Sude | result JSON/CSV with delay / false alarms per signal |
+| ☐ **D1** | Data pipeline: manifest builder, validation report, `dvc.yaml` | Ayah | `dvc repro` builds manifests from the Kaggle sources; validation report with schema + shortcut AUC |
+| ☐ **S1** | Prediction service: FastAPI `/healthz`, `/v1/predict`, Dockerfile | Oguzhan | `docker compose up` → upload a WAV → JSON with `p_spoof`, `decision`, `model_version`, `latency_ms`; uses `model_v1/` from K3 and `voiceguard.preprocess` |
+| ☐ **M1** | Monitoring: prediction log (SQLite), drift signals module, `/metrics` endpoint | Furkan | the service writes one log row per request; `monitoring/drift.py` computes the E2 signals on a window of logs |
+| ☐ **P1** | Progress report (ICLR template on Overleaf) | all | see Section 7 |
 
 Teammates' tasks (D1, S1, M1) only need the interfaces in `docs/architecture.md` and the files
 produced by K3 (`model_v1/`). They do not depend on K1/K2/K4 finishing.

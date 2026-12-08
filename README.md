@@ -10,6 +10,8 @@ rollback).
 ## Start here
 | Document | What it is |
 |---|---|
+| [`results/interim/README.md`](results/interim/README.md) | **Interim results (E1–E4) — start here for the progress report** |
+| [`models/v1/`](models/v1) | `model_v1` for the prediction service (how to load it is in its README) |
 | [`docs/INTERIM_PLAN.md`](docs/INTERIM_PLAN.md) | Tasks, owners and experiment protocol for the progress report |
 | [`docs/architecture.md`](docs/architecture.md) | Components and the interfaces between them |
 | [`docs/team_brief.pdf`](docs/team_brief.pdf) | Architecture and feasibility summary |
@@ -21,7 +23,8 @@ rollback).
 src/voiceguard/      shared code: preprocessing, metrics, data splits (used by everything)
 tests/               unit tests (pytest)
 experiments/         Kaggle jobs: feasibility/ (done), interim/ (progress report)
-results/             small result files (JSON) from the Kaggle jobs
+results/             result files from the Kaggle jobs (interim/ = progress report)
+models/              small model artifacts (v1)
 services/api/        prediction service (FastAPI, Docker)        – Oguzhan
 monitoring/          prediction log, drift signals, dashboards   – Furkan
 data/                no data here; see data/README.md            – Ayah
