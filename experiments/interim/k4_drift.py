@@ -12,7 +12,8 @@ from voiceguard.drift import (SIGNALS, STAT_COLUMNS, ReferenceModel, alarm_event
                               window_signals)
 from voiceguard.splits import _stable_rank
 
-STREAM_LEN, CHANGE_AT, REF_N, KNOWN_FAKE = 2400, 800, 1000, 0.05
+# 2,000 requests: the live real pool (drift_live, ~2,200 recordings) must cover one stream without repeats
+STREAM_LEN, CHANGE_AT, REF_N, KNOWN_FAKE = 2000, 800, 1000, 0.05
 WINDOWS = [200, 400]
 N_CAL, N_TEST = (3, 2) if DRY_RUN else (20, 20)
 R = {"dry_run": DRY_RUN, "stream_len": STREAM_LEN, "change_at": CHANGE_AT, "windows": WINDOWS}
@@ -149,6 +150,10 @@ summary = (A.groupby(["scenario", "W", "signal"])
 # for the no-drift scenario every alarm is false: alarms_per_10k_whole_stream is the false-alarm rate
 summary.to_csv(os.path.join(OUT_DIR, "e2_summary.csv"), index=False)
 R["E2_summary"] = summary.round(3).to_dict(orient="records")
+R["sampling_with_replacement"] = sorted(set(R["sampling_with_replacement"]))
+if R["sampling_with_replacement"] and not DRY_RUN:
+    R["WARNING"] = ("some pools were too small and were sampled with replacement: "
+                    + ", ".join(R["sampling_with_replacement"]) + " — repeated recordings inside a stream")
 R["runtime_min"] = round((time.time() - T0) / 60, 1)
 save_json("k4_report.json", R)
 log("DONE")

@@ -101,7 +101,7 @@ Estimated GPU use: ~4–5 h of the 30 h weekly quota.
 - **Baseline traffic:** 95% real + 5% known fakes (ASVspoof dev spoof). The reference window
   (1,000 requests) takes its real speech from `drift_ref`; the live streams take theirs from
   `drift_live`, so no recording is in both, and no recording repeats within a stream.
-- **Streams:** 2,400 requests, change point after 800.
+- **Streams:** 2,000 requests, change point after 800 (the live real pool of ~2,200 recordings must cover a stream without repeats).
   - S0 control: no change.
   - S1 benign shift: after the change point half of the real traffic comes from `itw_stream` real
     speech (step change); S1b the same with `saa_val` real speech (new accents / microphones).
@@ -117,7 +117,7 @@ Estimated GPU use: ~4–5 h of the 30 h weekly quota.
   minimum possible delay is 2W.
 - **Metrics** (20 test streams per scenario, different seeds from calibration): false alarms per
   10k requests (S0 and pre-change windows), alarm rate under benign shifts (S1, S1b), detection delay in requests and
-  detection rate within the 1,600 post-change requests (S2, S3).
+  detection rate within the 1,200 post-change requests (S2, S3).
 - Key question: which signals fire for attacks but not for benign shifts?
 
 ### E3 — RQ3: safe adaptation (K3)
