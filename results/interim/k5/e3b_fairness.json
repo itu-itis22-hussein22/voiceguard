@@ -1,0 +1,78 @@
+{
+ "v1": {
+  "A": {
+   "overall_fpr": 24.809885931558938,
+   "native_fpr": 13.494809688581316,
+   "non_native_fpr": 29.095674967234604,
+   "by_language_n25": {
+    "arabic": 51.0,
+    "french": 29.0,
+    "korean": 23.1,
+    "spanish": 21.0,
+    "mandarin": 18.8,
+    "english": 13.5
+   }
+  },
+  "B": {
+   "overall_fpr": 15.019011406844108,
+   "native_fpr": 7.612456747404845,
+   "non_native_fpr": 17.82437745740498,
+   "by_language_n25": {
+    "arabic": 31.4,
+    "french": 19.4,
+    "korean": 15.4,
+    "mandarin": 12.5,
+    "spanish": 9.9,
+    "english": 7.6
+   }
+  },
+  "lib_test_real_fpr_by_gender": {
+   "A": {
+    "F": 2.8925619834710745,
+    "M": 5.982905982905983
+   },
+   "B": {
+    "F": 0.8264462809917356,
+    "M": 2.1367521367521367
+   }
+  }
+ },
+ "v2": {
+  "A": {
+   "overall_fpr": 4.562737642585551,
+   "native_fpr": 4.1522491349480966,
+   "non_native_fpr": 4.718217562254259,
+   "by_language_n25": {
+    "arabic": 15.7,
+    "korean": 7.7,
+    "english": 4.2,
+    "spanish": 1.2,
+    "french": 0.0,
+    "mandarin": 0.0
+   }
+  },
+  "B": {
+   "overall_fpr": 4.562737642585551,
+   "native_fpr": 4.1522491349480966,
+   "non_native_fpr": 4.718217562254259,
+   "by_language_n25": {
+    "arabic": 15.7,
+    "korean": 7.7,
+    "english": 4.2,
+    "spanish": 1.2,
+    "french": 0.0,
+    "mandarin": 0.0
+   }
+  },
+  "lib_test_real_fpr_by_gender": {
+   "A": {
+    "F": 0.4132231404958678,
+    "M": 0.4273504273504274
+   },
+   "B": {
+    "F": 0.4132231404958678,
+    "M": 0.4273504273504274
+   }
+  }
+ }
+}

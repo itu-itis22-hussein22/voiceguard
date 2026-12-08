@@ -10,6 +10,7 @@ splits were never used for any choice.
 | K2 | Embeddings + audio statistics for all 166,535 files (ASVspoof, In-the-Wild, Speech Accent Archive, LibriSpeech, TTS), 0 failures; AASIST scores for LibriSpeech/TTS | `k2/*.json` (embeddings stay on Kaggle) |
 | K3 | E1, E3, E4, `model_v1`, MLflow tracking (63 runs) | `k3/` and [`models/v1/`](../../models/v1) |
 | K4 | E2 drift experiment | `k4/` |
+| K5 | E3b: adaptation with Piper and Kokoro together, candidate `model_v2` (3.5 min, CPU) | `k5/` and [`models/v2/`](../../models/v2) |
 
 Kaggle jobs: `voiceguard-k1-tts`, `voiceguard-k2-embed-asv`, `voiceguard-k2-embed-other`,
 `voiceguard-k3-experiments`, `voiceguard-k4-drift` (owner `sudilay`).
@@ -73,6 +74,37 @@ Adapting with Kokoro shows the same trend (Kokoro EER 57% → 6% with 472 sample
 4. **Threshold problem remains:** even at 4% EER only 34% of fakes are caught at the 1% false-alarm threshold.
 5. **Acceptance rules:** few-sample models are rejected; ≥150 samples are accepted. **All 20 models trained on poisoned feedback (30% or 60% of fakes labeled real) were rejected** (by R1).
 
+## E3b – Adaptation with both generators (K5)
+
+Same protocol as E3, but each run adds k Piper **and** k Kokoro fakes (seen voices) plus up to 2k real
+LibriSpeech recordings; R1 must hold for both generators. Mean over 5 seeds (EER %).
+
+| Fakes added per generator | Piper seen | Piper unseen | Kokoro seen | Kokoro unseen | All lib_test | ASVspoof | In-the-Wild | Accepted |
+|---|---|---|---|---|---|---|---|---|
+| 0 (v1) | 46.2 | 59.2 | 57.4 | 47.1 | 52.3 | 8.1 | 25.8 | – |
+| 10 | 29.1 | 48.7 | 31.0 | 35.5 | 35.4 | 8.0 | 23.9 | 0% |
+| 50 | 14.1 | 35.5 | 16.0 | 27.7 | 23.5 | 8.1 | 22.6 | 20% |
+| 150 | 8.7 | 29.2 | 8.6 | 20.3 | 18.6 | 8.1 | 21.8 | **100%** |
+| 472 (all) | **5.0** | 25.8 | **5.7** | 16.4 | **15.8** | 8.3 | **21.6** | **100%** |
+
+The model trained on the whole pool is saved as the candidate [`models/v2`](../../models/v2).
+v1 → v2 at each model's own policy-A threshold (v1 5.90, v2 7.92):
+
+| | v1 | v2 |
+|---|---|---|
+| lib_test EER, all fakes (95% CI) | 52.3% (43.7–61.8) | **15.8%** (10.3–20.8) |
+| lib_test fakes caught / real flagged | 1.8% / 4.4% | **22.8%** / **0.4%** |
+| In-the-Wild EER | 25.8% (20.9–31.9) | 21.6% (17.7–26.9) |
+| In-the-Wild real flagged / fakes caught | 19.8% / 65.1% | **5.1%** / 34.1% |
+| ASVspoof eval EER | 8.1% | 8.3% |
+| Speech Accent Archive real flagged: native / non-native | 13.5% / 29.1% | **4.2% / 4.7%** |
+| Arabic speakers flagged | 51.0% | 15.7% |
+
+1. **Training on both generators works as well as training on one** (Piper 5.0%, Kokoro 5.7% EER) with no forgetting on ASVspoof.
+2. **Unseen voices remain the weak point** (Piper 25.8%, Kokoro 16.4%); per voice, `en_US-ryan-high` (31.7%) and `am_fenrir` (21.6%) are almost never caught at the threshold (`k5/e3b_per_voice.csv`).
+3. **v2 is more conservative on real speech:** far fewer false alarms on In-the-Wild real speech and on accented speakers (the accent gap nearly disappears), but it also catches fewer In-the-Wild fakes at its threshold (34% vs. 65%). This is a threshold trade-off, not only a better model; it should be discussed before promotion.
+4. **Poisoning:** all 10 models trained with 30% or 60% of fakes labelled real were rejected (R1).
+
 ## E4 – Fairness
 
 Speech Accent Archive test split, 1,052 real speakers reading the same paragraph.
@@ -107,4 +139,8 @@ Speech Accent Archive test split, 1,052 real speakers reading the same paragraph
 | `k3/mlflow.db` | MLflow tracking DB: `mlflow ui --backend-store-uri sqlite:///results/interim/k3/mlflow.db` |
 | `k4/e2_summary.csv` | false alarms, detection rate, delay per scenario × signal × window |
 | `k4/e2_alarms.csv`, `k4/e2_window_signals.csv` | per stream / per window (for plots) |
+| `k5/k5_report.json` | E3b summary, v1 vs. v2 test results with CIs, thresholds, pools |
+| `k5/e3b_combined_runs.csv`, `k5/e3b_combined_summary.csv` | every combined run / mean ± std per setting, incl. R1–R4 |
+| `k5/e3b_per_voice.csv`, `k5/e3b_fairness.json` | v1 vs. v2 per TTS voice; v1 vs. v2 accent and gender false-alarm rates |
+| `k5/scores_v2.csv.gz` | v1 and v2 score for every file |
 | `k1/lib_manifest.csv` | every LibriSpeech/TTS file with split, generator, voice, text |
