@@ -269,14 +269,18 @@ try:
     if not os.environ.get("VG_SKIP_PIP"):
         subprocess.run(f"{sys.executable} -m pip install -q mlflow", shell=True, check=False)
     import mlflow
-    mlflow.set_tracking_uri("file:" + os.path.join(OUT_DIR, "mlruns"))
-    mlflow.set_experiment("voiceguard-interim")
-    with mlflow.start_run(run_name="v1"):
+    # recent MLflow versions refuse the plain file store; use a SQLite DB + local artifact folder
+    mlflow.set_tracking_uri("sqlite:///" + os.path.join(OUT_DIR, "mlflow.db"))
+    _exp = mlflow.get_experiment_by_name("voiceguard-interim")
+    MLFLOW_EXP = _exp.experiment_id if _exp else mlflow.create_experiment(
+        "voiceguard-interim", artifact_location="file:" + os.path.join(OUT_DIR, "mlartifacts"))
+    with mlflow.start_run(experiment_id=MLFLOW_EXP, run_name="v1"):
         mlflow.log_params({"layer": BEST, "C": 0.1, "train": "asv_train"})
         for n, r in R["E1"]["v1"].items():
             if "eer" in r:
                 mlflow.log_metric(f"{n}_eer", r["eer"])
         mlflow.log_artifacts(mdir, artifact_path="model_v1")
+        mlflow.set_tag("role", "v1 (champion)")
     R["mlflow"] = "ok"
 except Exception:
     R["mlflow"] = traceback.format_exc()[-800:]
@@ -353,6 +357,20 @@ G.columns = [f"{a}_{b}" for a, b in G.columns]          # flatten (metric, stat)
 G = G.reset_index()
 G.to_csv(os.path.join(OUT_DIR, "e3_summary.csv"), index=False)
 R["E3_summary"] = G.to_dict(orient="records")
+save_json("k3_report.json", R)
+try:  # one MLflow run per adaptation run (evidence of experiment tracking)
+    if R.get("mlflow") == "ok":
+        for row in D.to_dict(orient="records"):
+            name = f"adapt_{row['generator']}_k{row['k']}_seed{row['seed']}" + (f"_poison{row['flip']}" if row["poisoned"] else "")
+            with mlflow.start_run(experiment_id=MLFLOW_EXP, run_name=name):
+                mlflow.log_params({k: row[k] for k in ["generator", "k", "seed", "flip", "poisoned", "n_fake_used", "n_real_used"]})
+                mlflow.log_metrics({k: float(v) for k, v in row.items()
+                                    if isinstance(v, (int, float, np.floating, bool)) and k not in
+                                    ("k", "seed", "flip") and v == v})
+                mlflow.set_tag("role", "challenger candidate")
+        R["mlflow_e3_runs"] = int(len(D))
+except Exception:
+    R["mlflow_e3_error"] = traceback.format_exc()[-800:]
 save_json("k3_report.json", R)
 log("E3 done")
 
