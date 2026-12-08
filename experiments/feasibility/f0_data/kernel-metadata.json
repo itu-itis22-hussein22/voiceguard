@@ -1,0 +1,11 @@
+{
+  "id": "sudilay/voiceguard-f0-data-check",
+  "title": "voiceguard-f0-data-check",
+  "code_file": "f0_data_check.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": false,
+  "enable_gpu": false,
+  "enable_internet": true,
+  "dataset_sources": ["hahunavth/asvspoof2019-la", "abdallamohamed312/in-the-wild-audio-deepfake"]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "sudilay/voiceguard-f6-adapt-drift",
+  "title": "voiceguard-f6-adapt-drift",
+  "code_file": "f6_adapt.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": false,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["hahunavth/asvspoof2019-la", "abdallamohamed312/in-the-wild-audio-deepfake"],
+  "kernel_sources": ["sudilay/voiceguard-f4-tts"]
+}

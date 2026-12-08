@@ -1,0 +1,194 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=1.8cm,top=1.4cm,bottom=1.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{8pt plus 2pt minus 2pt}{3pt plus 1pt}
+
+\setlist{itemsep=1pt,topsep=3pt,parsep=0pt}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+\title{\vspace{-1.2cm}\textbf{VoiceGuard: Detecting AI-Generated Speech with an\\End-to-End MLOps Pipeline}\\[4pt]
+\large Project Proposal -- YZV 448E MLOps (Fall 2026)}
+\author{%
+  \begin{tabular}{cccc}
+    Ayah A M Hussein & Sude Dilay Tunc & Oguzhan Celik & Furkan \c{S}ahin \\
+    150220917 & 150230716 & 150210326 & 150220336 \\
+    \footnotesize\texttt{hussein22@itu.edu.tr} & \footnotesize\texttt{tuncs23@itu.edu.tr} &
+    \footnotesize\texttt{celikog21@itu.edu.tr} & \footnotesize\texttt{sahinf22@itu.edu.tr}
+  \end{tabular}\\[6pt]
+  Team: \textbf{Spoof Busters}}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1.1cm}
+
+\section{Problem and Motivation}
+
+Recent text-to-speech (TTS) and voice-cloning tools can generate speech that is difficult to
+distinguish from a real human voice, and such synthetic voices are already being used in phone
+scams, for example to impersonate a relative or a bank employee. In this project, we will build
+VoiceGuard, a system that receives a short English speech recording and predicts whether it is
+real or AI-generated. The main stakeholders are call centers and banks, which
+need to prevent fraud without blocking legitimate customers; journalists and fact-checkers, who
+need to verify viral audio clips quickly; and everyday users, who need a simple way to check a
+suspicious voice message.
+
+VoiceGuard can make two kinds of mistakes, and they affect users differently. If it
+misses a fake, a scam call may succeed and cause financial loss. If it flags a genuine
+caller as fake, that customer is inconvenienced and staff must verify the call manually.
+Because most calls are genuine, even a small false-alarm rate creates a large manual
+workload. We therefore measure success as the share of fakes detected while no more
+than 1\% of genuine recordings are flagged, and operators can adjust this limit to
+match their own costs.
+
+\section{Relevance to ML Systems Design}
+
+The main challenge in VoiceGuard is not building an accurate model once, but keeping it
+accurate after deployment. New voice generators are released constantly, and detectors
+often fail on generators that were not seen during training
+\cite{muller2022generalize,wang2025drift}. In such settings, most of the engineering effort and
+most of the risk lie outside the model itself \cite{sculley2015hidden}, so our project covers the
+full life cycle of an ML system:
+
+\begin{itemize}[leftmargin=*,noitemsep,topsep=2pt]
+  \item \textbf{Data:} audio from several sources is converted to one format, validated,
+  split and versioned with DVC, so that every model can be traced back to the exact data it
+  was trained on.
+  \item \textbf{Training:} every training run is logged in MLflow with its settings and
+  results, and selected models are stored in a model registry.
+  \item \textbf{Deployment:} the selected model is served as a REST API packaged in Docker
+  containers, so it runs identically on any machine and can be scaled by adding replicas;
+  a web demo lets users upload or record audio.
+  \item \textbf{Monitoring:} since true labels are not available in production, we watch for
+  warning signs instead, such as changes in the incoming audio and in the score distribution,
+  and raise an alert when they appear.
+  \item \textbf{Updating:} when a drop in performance is confirmed, the model is retrained on
+  new data, compared with the current model, and promoted only after human approval, with
+  rollback if needed.
+\end{itemize}
+
+The project also requires several trade-offs to be made and justified: missed fakes versus
+false alarms (the choice of threshold), model size versus latency, automatic updates versus
+human approval (speed versus the risk of promoting a worse model), retaining data for
+retraining versus protecting user privacy, and ensuring fairness across speaker demographics and accents.
+
+\section{Related Work and Gap}
+
+The ASVspoof challenges provide standard benchmarks of real and spoofed speech \cite{wang2020asvspoof}, and detectors such as AASIST \cite{jung2022aasist} reach very low error rates on ASVspoof 2019 LA (0.83\% EER). However, this benchmark is built from studio recordings, with fakes generated under controlled conditions. When various detectors trained on it were tested on real-world deepfakes collected online, their error rates increased by roughly 200--1000\% \cite{muller2022generalize}.
+
+Wang et al.~\cite{wang2025drift} studied how detectors behave over time and showed that the drift caused by new TTS attacks can be measured and that fine-tuning on the new data reduces both the drift and the error rate. However, their drift is computed on complete test sets that contain only fakes, so labels are assumed to be known. We extend this direction to a deployed prototype with mixed traffic, human review and controlled model promotion. In such a service, most traffic is real speech and a new generator constitutes only a small fraction of it. We aim to investigate how quickly a new generator can be detected without labels, and how the model and its threshold can be updated safely.
+
+\section{Proposed Approach}
+
+\textbf{Data.} We will train on ASVspoof 2019 LA \cite{wang2020asvspoof} and test on In-the-Wild
+\cite{muller2022generalize} as real-world data. To simulate a new generator, we will take
+LibriSpeech \cite{panayotov2015librispeech} transcripts and read them with the built-in voices of
+open-source TTS tools (Piper, Kokoro), so no real person's voice is cloned. The original LibriSpeech
+recordings of the same sentences serve as matching real speech, so that the data source itself does
+not become a shortcut. All audio is converted to a common format (16\,kHz mono, trimmed silence,
+normalized loudness) and checked for shortcuts such as silence duration. Training, calibration,
+validation and test data are split by speaker and sentence and versioned with DVC; the test data is
+never used for model or threshold selection.
+
+\textbf{Training and serving.} A frozen wav2vec~2.0 encoder \cite{baevski2020wav2vec} maps each clip
+to an embedding, and a lightweight classifier makes the decision, so retraining is fast and needs no
+GPU. A pretrained AASIST model \cite{jung2022aasist} is the baseline. The model is served as a REST
+API (FastAPI) with a web interface for uploading or recording audio, and latency and throughput are
+measured through load testing.
+
+\textbf{Drift and retraining.} We will simulate production traffic by replaying mostly real speech
+and then introducing batches of fakes from the new TTS generator. Since labels are unavailable in
+production, we will monitor embeddings, audio statistics and the score distribution.
+An alarm does not trigger retraining directly: we first check the true
+labels of a small sample of recent traffic to confirm that performance has actually dropped (in a
+real deployment this would be done by human reviewers; in our simulation the labels are already
+known). The model is then retrained on the original data plus a small set of TTS fakes and matching
+real LibriSpeech recordings, and its threshold is re-selected on calibration data. It replaces the
+current model only if it improves on held-out fakes from the new generator without a significant
+loss on earlier data or a higher false-alarm rate on real speech, and only after human approval.
+Uploaded audio is not stored unless the user gives explicit consent.
+
+\textbf{Evaluation and scope.} We will report EER and the detection rate at 1\% false alarms, and,
+for deployment, error rates at a threshold fixed in advance, before and after
+retraining, together with latency and the delay and false-alarm rate of drift alerts. The scope is
+English speech and binary real/fake classification; video, identifying the generating tool, and live
+phone streams are out of scope. The data pipeline, a first model and the API are planned for the
+progress report, and the drift detection and retraining loop for the final report.
+
+\section{Team Roles}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Member} & \textbf{Main responsibilities} \\
+\midrule
+Ayah A M Hussein & Data pipeline: ingestion, validation, splits, DVC, TTS data generation, privacy \\
+Sude Dilay Tunc & Modeling: baselines, training, experiment tracking, evaluation \\
+Oguzhan Celik & Serving: API, Docker, web demo, CI/CD, load tests, scaling, rollback \\
+Furkan \c{S}ahin & Monitoring: logging, drift detection, alerts, retraining, acceptance rules \\
+All members & Threshold calibration protocol, reports, ethical analysis, demo \\
+\bottomrule
+\end{tabularx}}
+
+\begingroup
+\small
+\begin{thebibliography}{7}\setlength{\itemsep}{0pt}
+
+\bibitem{muller2022generalize}
+N.~M. M{\"u}ller, P.~Czempin, F.~Dieckmann, A.~Froghyar, and K.~B{\"o}ttinger.
+\newblock Does audio deepfake detection generalize?
+\newblock In \emph{Proc. Interspeech}, pages 2783--2787, 2022.
+\newblock \url{https://www.isca-archive.org/interspeech_2022/muller22_interspeech.html}
+
+\bibitem{wang2025drift}
+X.~Wang, W.~Ge, and J.~Yamagishi.
+\newblock Towards data drift monitoring for speech deepfake detection in the context of MLOps.
+\newblock In \emph{Proc. ICASSP}, pages 18052--18056, 2026.
+\newblock \url{https://doi.org/10.1109/ICASSP55912.2026.11464546}
+
+\bibitem{sculley2015hidden}
+D.~Sculley, G.~Holt, D.~Golovin, E.~Davydov, T.~Phillips, D.~Ebner, V.~Chaudhary, M.~Young,
+J.-F. Crespo, and D.~Dennison.
+\newblock Hidden technical debt in machine learning systems.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, pages 2503--2511, 2015.
+\newblock \url{https://proceedings.neurips.cc/paper/2015/file/86df7dcfd896fcaf2674f757a2463eba-Paper.pdf}
+
+\bibitem{wang2020asvspoof}
+X.~Wang, J.~Yamagishi, M.~Todisco, et~al.
+\newblock ASVspoof 2019: A large-scale public database of synthesized, converted and replayed speech.
+\newblock \emph{Computer Speech \& Language}, 64:101114, 2020.
+\newblock \url{https://doi.org/10.1016/j.csl.2020.101114}
+
+\bibitem{jung2022aasist}
+J.-w. Jung, H.-S. Heo, H.~Tak, H.-J. Shim, J.~S. Chung, B.-J. Lee, H.-J. Yu, and N.~Evans.
+\newblock AASIST: Audio anti-spoofing using integrated spectro-temporal graph attention networks.
+\newblock In \emph{Proc. ICASSP}, pages 6367--6371, 2022.
+\newblock \url{https://doi.org/10.1109/ICASSP43922.2022.9747766}
+
+\bibitem{panayotov2015librispeech}
+V.~Panayotov, G.~Chen, D.~Povey, and S.~Khudanpur.
+\newblock LibriSpeech: An ASR corpus based on public domain audio books.
+\newblock In \emph{Proc. ICASSP}, pages 5206--5210, 2015.
+\newblock \url{https://doi.org/10.1109/ICASSP.2015.7178964}
+
+\bibitem{baevski2020wav2vec}
+A.~Baevski, H.~Zhou, A.~Mohamed, and M.~Auli.
+\newblock wav2vec 2.0: A framework for self-supervised learning of speech representations.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, pages 12449--12460, 2020.
+\newblock \url{https://arxiv.org/abs/2006.11477}
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

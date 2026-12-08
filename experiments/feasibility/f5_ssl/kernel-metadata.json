@@ -1,0 +1,12 @@
+{
+  "id": "sudilay/voiceguard-f5-ssl-baseline",
+  "title": "voiceguard-f5-ssl-baseline",
+  "code_file": "f5_ssl.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": false,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["hahunavth/asvspoof2019-la", "abdallamohamed312/in-the-wild-audio-deepfake"],
+  "kernel_sources": ["sudilay/voiceguard-f4-tts"]
+}

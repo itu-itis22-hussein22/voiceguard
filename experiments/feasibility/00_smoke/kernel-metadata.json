@@ -1,0 +1,11 @@
+{
+  "id": "sudilay/voiceguard-00-smoke",
+  "title": "voiceguard-00-smoke",
+  "code_file": "smoke.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["hahunavth/asvspoof2019-la", "abdallamohamed312/in-the-wild-audio-deepfake"]
+}

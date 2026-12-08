@@ -1,0 +1,33 @@
+{
+ "piper": {
+  "ok": true,
+  "n": 300,
+  "total_s": 233.3,
+  "device": "cpu"
+ },
+ "kokoro": {
+  "ok": true,
+  "n": 300,
+  "total_s": 99.0,
+  "device": "cuda"
+ },
+ "counts": {
+  "kokoro": 300,
+  "librispeech": 300,
+  "piper": 300
+ },
+ "median_dur": {
+  "kokoro": 6.44,
+  "librispeech": 6.46,
+  "piper": 5.49
+ },
+ "sec_per_sample": {
+  "kokoro": 0.206,
+  "piper": 0.409
+ },
+ "est_minutes_for_1000": {
+  "kokoro": 3.4,
+  "piper": 6.8
+ },
+ "runtime_s": 554
+}

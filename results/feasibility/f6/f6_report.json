@@ -1,0 +1,307 @@
+{
+ "adapt": {
+  "layer4": {
+   "+piper_0": {
+    "asv_eval": 7.3,
+    "itw": 23.65,
+    "librispeech_real_test_FRR_%": 0.7,
+    "piper": {
+     "EER_vs_real": 45.75,
+     "missed_%": 99.3
+    },
+    "kokoro": {
+     "EER_vs_real": 50.33,
+     "missed_%": 97.4
+    }
+   },
+   "+piper_10": {
+    "asv_eval": 6.9,
+    "itw": 24.52,
+    "librispeech_real_test_FRR_%": 3.9,
+    "piper": {
+     "EER_vs_real": 22.88,
+     "missed_%": 71.9
+    },
+    "kokoro": {
+     "EER_vs_real": 34.64,
+     "missed_%": 79.1
+    }
+   },
+   "+piper_50": {
+    "asv_eval": 7.24,
+    "itw": 24.65,
+    "librispeech_real_test_FRR_%": 1.3,
+    "piper": {
+     "EER_vs_real": 6.54,
+     "missed_%": 26.1
+    },
+    "kokoro": {
+     "EER_vs_real": 17.65,
+     "missed_%": 61.4
+    }
+   },
+   "+piper_150": {
+    "asv_eval": 7.1,
+    "itw": 23.45,
+    "librispeech_real_test_FRR_%": 0.7,
+    "piper": {
+     "EER_vs_real": 1.96,
+     "missed_%": 13.7
+    },
+    "kokoro": {
+     "EER_vs_real": 7.84,
+     "missed_%": 53.6
+    }
+   },
+   "+kokoro_0": {
+    "asv_eval": 7.3,
+    "itw": 23.65,
+    "librispeech_real_test_FRR_%": 0.7,
+    "piper": {
+     "EER_vs_real": 45.75,
+     "missed_%": 99.3
+    },
+    "kokoro": {
+     "EER_vs_real": 50.33,
+     "missed_%": 97.4
+    }
+   },
+   "+kokoro_10": {
+    "asv_eval": 6.85,
+    "itw": 23.92,
+    "librispeech_real_test_FRR_%": 3.9,
+    "piper": {
+     "EER_vs_real": 24.84,
+     "missed_%": 75.8
+    },
+    "kokoro": {
+     "EER_vs_real": 18.3,
+     "missed_%": 58.8
+    }
+   },
+   "+kokoro_50": {
+    "asv_eval": 7.41,
+    "itw": 24.92,
+    "librispeech_real_test_FRR_%": 1.3,
+    "piper": {
+     "EER_vs_real": 16.34,
+     "missed_%": 69.9
+    },
+    "kokoro": {
+     "EER_vs_real": 6.54,
+     "missed_%": 36.6
+    }
+   },
+   "+kokoro_150": {
+    "asv_eval": 7.6,
+    "itw": 24.12,
+    "librispeech_real_test_FRR_%": 0.7,
+    "piper": {
+     "EER_vs_real": 8.5,
+     "missed_%": 64.1
+    },
+    "kokoro": {
+     "EER_vs_real": 2.61,
+     "missed_%": 11.1
+    }
+   }
+  },
+  "layer10": {
+   "+piper_0": {
+    "asv_eval": 7.35,
+    "itw": 25.3,
+    "librispeech_real_test_FRR_%": 4.6,
+    "piper": {
+     "EER_vs_real": 47.71,
+     "missed_%": 88.2
+    },
+    "kokoro": {
+     "EER_vs_real": 49.02,
+     "missed_%": 91.5
+    }
+   },
+   "+piper_10": {
+    "asv_eval": 7.45,
+    "itw": 26.38,
+    "librispeech_real_test_FRR_%": 13.1,
+    "piper": {
+     "EER_vs_real": 28.1,
+     "missed_%": 64.7
+    },
+    "kokoro": {
+     "EER_vs_real": 41.18,
+     "missed_%": 68.6
+    }
+   },
+   "+piper_50": {
+    "asv_eval": 7.3,
+    "itw": 25.78,
+    "librispeech_real_test_FRR_%": 6.5,
+    "piper": {
+     "EER_vs_real": 10.46,
+     "missed_%": 26.1
+    },
+    "kokoro": {
+     "EER_vs_real": 27.45,
+     "missed_%": 59.5
+    }
+   },
+   "+piper_150": {
+    "asv_eval": 7.66,
+    "itw": 26.25,
+    "librispeech_real_test_FRR_%": 5.9,
+    "piper": {
+     "EER_vs_real": 5.88,
+     "missed_%": 6.5
+    },
+    "kokoro": {
+     "EER_vs_real": 20.26,
+     "missed_%": 55.6
+    }
+   },
+   "+kokoro_0": {
+    "asv_eval": 7.35,
+    "itw": 25.3,
+    "librispeech_real_test_FRR_%": 4.6,
+    "piper": {
+     "EER_vs_real": 47.71,
+     "missed_%": 88.2
+    },
+    "kokoro": {
+     "EER_vs_real": 49.02,
+     "missed_%": 91.5
+    }
+   },
+   "+kokoro_10": {
+    "asv_eval": 7.2,
+    "itw": 24.98,
+    "librispeech_real_test_FRR_%": 14.4,
+    "piper": {
+     "EER_vs_real": 35.29,
+     "missed_%": 76.5
+    },
+    "kokoro": {
+     "EER_vs_real": 28.1,
+     "missed_%": 49.0
+    }
+   },
+   "+kokoro_50": {
+    "asv_eval": 7.86,
+    "itw": 25.92,
+    "librispeech_real_test_FRR_%": 5.2,
+    "piper": {
+     "EER_vs_real": 22.22,
+     "missed_%": 70.6
+    },
+    "kokoro": {
+     "EER_vs_real": 11.76,
+     "missed_%": 29.4
+    }
+   },
+   "+kokoro_150": {
+    "asv_eval": 8.0,
+    "itw": 26.63,
+    "librispeech_real_test_FRR_%": 3.9,
+    "piper": {
+     "EER_vs_real": 14.38,
+     "missed_%": 66.7
+    },
+    "kokoro": {
+     "EER_vs_real": 5.88,
+     "missed_%": 15.0
+    }
+   }
+  }
+ },
+ "drift": {
+  "layer4": {
+   "asv_eval(unseen attacks)": {
+    "embedding_drift_AUC": 0.937,
+    "score_drift_KS": 0.179,
+    "mean_score_ref": -6.68,
+    "mean_score_target": -5.17
+   },
+   "itw": {
+    "embedding_drift_AUC": 1.0,
+    "score_drift_KS": 0.326,
+    "mean_score_ref": -6.68,
+    "mean_score_target": -3.23
+   },
+   "librispeech_real": {
+    "embedding_drift_AUC": 1.0,
+    "score_drift_KS": 0.67,
+    "mean_score_ref": -6.83,
+    "mean_score_target": 5.03
+   },
+   "piper": {
+    "embedding_drift_AUC": 1.0,
+    "score_drift_KS": 0.67,
+    "mean_score_ref": -6.83,
+    "mean_score_target": 4.32
+   },
+   "kokoro": {
+    "embedding_drift_AUC": 1.0,
+    "score_drift_KS": 0.657,
+    "mean_score_ref": -6.83,
+    "mean_score_target": 4.92
+   },
+   "piper_10pct_window": {
+    "embedding_drift_AUC": 0.493,
+    "score_drift_KS": 0.12
+   },
+   "control_no_drift": {
+    "embedding_drift_AUC": 0.401,
+    "score_drift_KS": 0.06
+   },
+   "kokoro_10pct_window": {
+    "embedding_drift_AUC": 0.49,
+    "score_drift_KS": 0.12
+   }
+  },
+  "layer10": {
+   "asv_eval(unseen attacks)": {
+    "embedding_drift_AUC": 0.922,
+    "score_drift_KS": 0.186,
+    "mean_score_ref": -6.43,
+    "mean_score_target": -4.81
+   },
+   "itw": {
+    "embedding_drift_AUC": 1.0,
+    "score_drift_KS": 0.199,
+    "mean_score_ref": -6.43,
+    "mean_score_target": -4.99
+   },
+   "librispeech_real": {
+    "embedding_drift_AUC": 1.0,
+    "score_drift_KS": 0.643,
+    "mean_score_ref": -6.81,
+    "mean_score_target": 5.8
+   },
+   "piper": {
+    "embedding_drift_AUC": 1.0,
+    "score_drift_KS": 0.603,
+    "mean_score_ref": -6.81,
+    "mean_score_target": 4.19
+   },
+   "kokoro": {
+    "embedding_drift_AUC": 1.0,
+    "score_drift_KS": 0.65,
+    "mean_score_ref": -6.81,
+    "mean_score_target": 5.09
+   },
+   "piper_10pct_window": {
+    "embedding_drift_AUC": 0.476,
+    "score_drift_KS": 0.108
+   },
+   "control_no_drift": {
+    "embedding_drift_AUC": 0.371,
+    "score_drift_KS": 0.04
+   },
+   "kokoro_10pct_window": {
+    "embedding_drift_AUC": 0.465,
+    "score_drift_KS": 0.114
+   }
+  }
+ },
+ "runtime_s": 290
+}

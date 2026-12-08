@@ -1,0 +1,12 @@
+{
+  "id": "sudilay/voiceguard-f7-fairness",
+  "title": "voiceguard-f7-fairness",
+  "code_file": "f7_fairness.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": false,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["rtatman/speech-accent-archive"],
+  "kernel_sources": ["sudilay/voiceguard-f6-adapt-drift", "sudilay/voiceguard-f4-tts"]
+}

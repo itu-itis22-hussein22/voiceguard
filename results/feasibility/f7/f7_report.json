@@ -1,0 +1,186 @@
+{
+ "model": "F6 v1: wav2vec2-base layer 4, canonical preprocessing, LR on ASVspoof train",
+ "dev_EER": 1.6,
+ "librispeech_by_gender": {
+  "F": {
+   "n": 150,
+   "flagged_as_fake_%": 0.7,
+   "CI95": [
+    0.0,
+    2.0
+   ]
+  },
+  "M": {
+   "n": 150,
+   "flagged_as_fake_%": 0.7,
+   "CI95": [
+    0.0,
+    2.0
+   ]
+  }
+ },
+ "saa_overall": {
+  "n": 2138,
+  "flagged_as_fake_%": 27.3,
+  "CI95": [
+   25.3,
+   29.1
+  ]
+ },
+ "saa_by_sex": {
+  "female": {
+   "n": 1036,
+   "flagged_as_fake_%": 26.4,
+   "CI95": [
+    23.6,
+    29.0
+   ]
+  },
+  "male": {
+   "n": 1102,
+   "flagged_as_fake_%": 28.1,
+   "CI95": [
+    25.4,
+    30.9
+   ]
+  }
+ },
+ "saa_native_english_vs_not": {
+  "native_english": {
+   "n": 579,
+   "flagged_as_fake_%": 15.5,
+   "CI95": [
+    12.8,
+    18.7
+   ]
+  },
+  "non_native": {
+   "n": 1559,
+   "flagged_as_fake_%": 31.6,
+   "CI95": [
+    29.3,
+    33.9
+   ]
+  }
+ },
+ "saa_by_native_language_n>=30": {
+  "turkish": {
+   "n": 37,
+   "flagged_as_fake_%": 40.5,
+   "CI95": [
+    24.3,
+    56.8
+   ],
+   "median_score": -1.56
+  },
+  "arabic": {
+   "n": 102,
+   "flagged_as_fake_%": 38.2,
+   "CI95": [
+    28.4,
+    48.0
+   ],
+   "median_score": -0.44
+  },
+  "polish": {
+   "n": 34,
+   "flagged_as_fake_%": 32.4,
+   "CI95": [
+    17.6,
+    47.1
+   ],
+   "median_score": 0.16
+  },
+  "mandarin": {
+   "n": 65,
+   "flagged_as_fake_%": 30.8,
+   "CI95": [
+    20.0,
+    41.5
+   ],
+   "median_score": -0.16
+  },
+  "italian": {
+   "n": 33,
+   "flagged_as_fake_%": 30.3,
+   "CI95": [
+    15.2,
+    45.5
+   ],
+   "median_score": -1.03
+  },
+  "korean": {
+   "n": 52,
+   "flagged_as_fake_%": 28.8,
+   "CI95": [
+    17.3,
+    40.4
+   ],
+   "median_score": -0.23
+  },
+  "portuguese": {
+   "n": 48,
+   "flagged_as_fake_%": 27.1,
+   "CI95": [
+    14.6,
+    39.6
+   ],
+   "median_score": 0.36
+  },
+  "spanish": {
+   "n": 162,
+   "flagged_as_fake_%": 25.9,
+   "CI95": [
+    19.8,
+    32.7
+   ],
+   "median_score": 0.15
+  },
+  "russian": {
+   "n": 48,
+   "flagged_as_fake_%": 25.0,
+   "CI95": [
+    12.5,
+    37.5
+   ],
+   "median_score": -0.08
+  },
+  "french": {
+   "n": 63,
+   "flagged_as_fake_%": 23.8,
+   "CI95": [
+    14.3,
+    34.9
+   ],
+   "median_score": 0.37
+  },
+  "german": {
+   "n": 36,
+   "flagged_as_fake_%": 19.4,
+   "CI95": [
+    8.3,
+    33.3
+   ],
+   "median_score": 0.34
+  },
+  "english": {
+   "n": 579,
+   "flagged_as_fake_%": 15.5,
+   "CI95": [
+    12.8,
+    18.7
+   ],
+   "median_score": 1.25
+  },
+  "dutch": {
+   "n": 47,
+   "flagged_as_fake_%": 14.9,
+   "CI95": [
+    6.4,
+    25.5
+   ],
+   "median_score": 1.84
+  }
+ },
+ "runtime_s": 512
+}

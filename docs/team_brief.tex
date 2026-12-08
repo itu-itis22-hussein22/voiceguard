@@ -1,0 +1,179 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=1.7cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{ltablex}
+\keepXColumns
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[colorlinks=true,urlcolor=blue!60!black,linkcolor=black]{hyperref}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{9pt plus 2pt}{3pt}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt,leftmargin=*}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+{\Large\bfseries VoiceGuard -- Architecture and Feasibility Summary}\\[2pt]
+{\small Spoof Busters \textbullet{} YZV 448E MLOps}
+
+\vspace{4pt}
+\hrule
+\vspace{4pt}
+
+This note summarizes the planned system and the results of the feasibility checks that were run on
+Kaggle before the proposal. It complements the proposal and does not repeat it.
+
+\section{Status}
+{\small
+\begin{tabularx}{\textwidth}{@{}p{3.9cm}X@{}}
+\toprule
+\textbf{Status} & \textbf{Content} \\
+\midrule
+Feasibility shown & Data access, AASIST evaluation, SSL embedding + small classifier, TTS generation, limited adaptation, first drift and fairness measurements \\
+To be implemented / integrated & DVC and MLflow pipeline, API and web UI, monitoring, review queue, promotion, shadow mode and rollback \\
+Not yet validated & Real alarm performance, end-to-end latency and scaling, repeated adaptation results, explanation of the fairness gap \\
+\bottomrule
+\end{tabularx}}
+
+\section{System architecture}
+
+\begin{center}
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=0.95cm, text width=2.55cm, fill=#1},
+  box/.default=gray!8,
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  lab/.style={font=\scriptsize\itshape, text=black!65}]
+  \node[box=blue!8]  (data)  {Data pipeline\\{\scriptsize ingest, validate,\\DVC, fake batches}};
+  \node[box=green!8, right=0.45cm of data] (train) {Training\\{\scriptsize embeddings + head,\\MLflow registry}};
+  \node[box=orange!10, right=0.45cm of train] (serve) {Prediction service\\{\scriptsize FastAPI, Docker,\\web demo}};
+  \node[box=red!8, right=0.45cm of serve] (mon) {Monitoring\\{\scriptsize logs, drift, alerts,\\feedback}};
+  \node[box=purple!8, below=0.55cm of train, text width=5.4cm] (re) {Retraining + safe promotion\\{\scriptsize new data $\rightarrow$ retrain $\rightarrow$ compare $\rightarrow$ shadow $\rightarrow$ human approval}};
+  \draw[arr] (data) -- (train); \draw[arr] (train) -- (serve); \draw[arr] (serve) -- (mon);
+  \draw[arr] (mon.south) |- (re.east);
+  \draw[arr] (re.west) -| (data.south);
+\end{tikzpicture}
+\end{center}
+
+A traffic simulator replays test data and new fake batches into the API, so the
+full story can be shown in the demo: \emph{new TTS tool appears $\rightarrow$ model is fooled $\rightarrow$ alarm
+$\rightarrow$ retrain $\rightarrow$ new model promoted $\rightarrow$ previously unseen, held-out recordings from that generator are detected more reliably.} A single recording can be shown as a visual example, but success is measured on separate test recordings.
+
+
+\subsection*{Components}
+{\small
+\begin{tabularx}{\textwidth}{@{}p{2.7cm}X >{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+\textbf{Component} & \textbf{What it does} & \textbf{Tools} \\
+\midrule
+\endhead
+Data pipeline & Downloads data, converts audio to one format, validates it (schema, shortcut checks), creates speaker-disjoint splits, generates fake batches with new TTS tools, replays traffic. & DVC, ffmpeg, pandera, Piper, Kokoro \\
+Training & Extracts embeddings once, trains the small classifier, calibrates the threshold, evaluates on all test sets (incl.\ fairness and robustness), registers the model. & PyTorch, wav2vec2, scikit-learn, MLflow \\
+Prediction service & Serves the \texttt{@champion} model, runs the \texttt{@challenger} in shadow mode, web UI for upload/microphone, CI and load tests. & FastAPI, Docker Compose, nginx, Gradio, Locust, GitHub Actions \\
+Monitoring & Logs predictions, computes drift signals (embeddings, audio statistics, scores, canary EER), dashboards and alerts, feedback and review queue. & Postgres, Prometheus, Grafana, Evidently \\
+Retraining & Collects verified labeled data (own TTS batches, reviewed samples) plus a replay of old data, retrains, re-tunes the threshold on calibration data, applies explicit acceptance rules, promotes or rolls back. & DVC stages / Python CLI (Prefect optional) \\
+\bottomrule
+\end{tabularx}}
+
+\subsection*{Interfaces between components}
+{\small
+\begin{tabularx}{\textwidth}{@{}p{2.7cm}X@{}}
+\toprule
+\textbf{Interface} & \textbf{Agreed format} \\
+\midrule
+\endhead
+Audio & 16\,kHz mono FLAC (PCM 16-bit), leading/trailing silence trimmed, RMS loudness normalized to about $-23$\,dBFS (as in the feasibility code). Planned model input: 4\,s windows with 2\,s hop and averaged scores (the feasibility runs used only the first 4\,s of each file). One shared \texttt{preprocess} package is used by both training and the API. \\
+Data manifest & Parquet, one row per file: \texttt{utt\_id, path, sha256, source, split, label} (1 = spoof), \texttt{generator, batch\_id, speaker\_id, gender, duration\_s, silence\_ratio, rms\_dbfs, license, preprocess\_version}. \\
+Model artifact & One versioned MLflow model \texttt{voiceguard-detector} that bundles the scaler and classifier, the encoder name and layer, the preprocessing version, calibration and decision thresholds, the data version and the evaluation summary. The file format is an implementation choice. Score convention: the feasibility code outputs a score where higher = real; the API exposes \texttt{p\_spoof} (higher = fake), and this conversion must be defined explicitly. \texttt{p\_spoof} is not treated as a reliable probability until calibration is evaluated. \\
+API & \texttt{POST /v1/predict} (audio file, max 30\,s) $\rightarrow$ \texttt{request\_id, model\_version, p\_spoof, decision} (real / fake / uncertain), \texttt{latency\_ms}. Also \texttt{/v1/feedback, /healthz, /metrics, /v1/model}. \\
+Prediction log & One row per request: \texttt{request\_id, ts, model\_version, p\_spoof, decision}, shadow score, audio statistics, embedding (deleted after a fixed period), \texttt{latency\_ms}. No raw audio unless the user consents. \\
+\bottomrule
+\end{tabularx}}
+
+\section{Feasibility results}
+
+All numbers are from small, one-off runs. They are sufficient for design decisions but not for the final
+report; the important ones will be repeated with larger samples.
+
+\smallskip
+{\small
+\begin{tabularx}{\textwidth}{@{}p{2.6cm}X X@{}}
+\toprule
+\textbf{Check} & \textbf{Result} & \textbf{Implication} \\
+\midrule
+\endhead
+Data & ASVspoof 2019 LA and In-the-Wild copies on Kaggle match the official file counts and labels exactly. In-the-Wild has 54 speakers. & No local download is needed; all work can run on Kaggle. \\
+Shortcuts & Using only silence/loudness/duration (no speech content), real vs.\ fake can be separated with AUC 0.92 on ASVspoof. & Preprocessing (trim silence, normalize loudness) is required, and the validation step must check this automatically. \\
+AASIST baseline & On an ASVspoof eval subset (all 7{,}355 bona fide + 7{,}995 spoofed trials, 615 per attack): 0.83\% EER, consistent with the reported result. In-the-Wild (4{,}000 files): 42.8\%. With leading/trailing silence trimmed: 18.5\% on ASVspoof. & A sanity check of the evaluation setup. The baseline is very sensitive to silence (trimming also changes padding and the input distribution) and fails on real-world audio. \\
+Proposed model & Frozen wav2vec2-base (layer 4, chosen on ASVspoof dev) + logistic regression: 7.3\% EER (ASVspoof eval subset), 23.2\% (In-the-Wild subset). Preprocessing + encoder: 377\,ms per 4\,s clip on a Kaggle CPU. & Feasible without a GPU; retraining the head takes seconds. The 377\,ms is not end-to-end API latency and must be measured again in the service. \\
+New TTS tools & 600 fakes made with Piper (CPU) and Kokoro (GPU) from the same 300 LibriSpeech sentences; 1{,}000 samples take 3--7 min. At the threshold chosen on ASVspoof dev, the proposed model misses 99\% (Piper) and 97\% (Kokoro); raw AASIST misses 66\% and 100\%; AASIST with trimmed silence misses 100\% and 99\%. & The ``new generator'' drift scenario can be reproduced with self-generated data. \\
+Retraining & Adding 50 fakes of one generator + 50 bona fide samples from the same LibriSpeech adaptation pool (not necessarily the same sentences): EER on that generator 46\% $\rightarrow$ 6.5\%. ASVspoof and In-the-Wild EER changed by about 1 point or less (single run). At a threshold selected on the original ASVspoof dev distribution, 26--37\% of the seen generator's held-out fakes and about half of an unseen generator's fakes are still missed. & Retraining helps, but it does not solve the problem alone: the threshold must be selected on data that includes the new conditions, and the effect on old data needs repeated runs. \\
+Drift detection & Reference = ASVspoof dev (one third bona fide). A domain classifier separates whole batches of In-the-Wild, new fakes and also bona fide LibriSpeech perfectly (AUC 1.0). For a 500-request window with 10\% new fakes, AUC was 0.49 (no-drift control 0.40); the score KS statistic gave a weak signal (0.12 vs.\ 0.06). No alarm protocol was tested yet. & The signal reacts to any change in source or class ratio, not only to attacks. A proper test needs an independent, production-like reference stream, alarm thresholds, detection delay and false-alarm measurement. \\
+Fairness & No large gender difference was observed in this sample and threshold (LibriSpeech 0.7\% vs.\ 0.7\%; Speech Accent Archive 26.4\% vs.\ 28.1\% bona fide flagged as fake). Speakers whose first language is not English were flagged about twice as often (31.6\% vs.\ 15.5\%). & Accent fairness is part of the core work. The gap is not a causal accent effect yet; recording quality (SNR, bandwidth) must be controlled for. \\
+\bottomrule
+\end{tabularx}}
+
+\section{Design decisions based on these results}
+\begin{itemize}
+  \item \textbf{Compute:} Kaggle notebooks (free GPU); all datasets are already available there, so no local download is needed.
+  \item \textbf{Model:} frozen wav2vec2-base, layer 4, canonical preprocessing, small classifier. AASIST is the baseline. Results are reported both as benchmark metrics (EER, detection rate at 1\% false alarms) and at a threshold fixed in advance on calibration data.
+  \item \textbf{Fake speech:} Piper + Kokoro with their built-in voices only. XTTS-v2 is optional (its license is non-commercial and must be accepted first).
+  \item \textbf{Promotion:} a new model must pass explicit acceptance rules on validation data (gain on the new attack, limited loss on old data, bona fide false-alarm rate, group gaps, latency), then shadow mode and human approval. The threshold is always re-tuned on calibration data.
+  \item \textbf{Drift alarm:} review and label a sample of recent traffic (unusual, uncertain and random recordings) to confirm the drop; a fixed labeled set checks performance on known data. Retraining starts only after the drop is confirmed. User feedback is not treated as a verified label.
+  \item \textbf{Data splits:} training, calibration, validation (monitoring and promotion) and final test data are kept separate, split by speaker and source sentence; the final test data never guides model or threshold choice. LibriSpeech is added to training only together with matching fakes.
+\end{itemize}
+
+\section{Research questions}
+\begin{enumerate}[label=RQ\arabic*.]
+  \item How much does an ASVspoof-trained detector lose on real-world audio and new TTS tools, and how much of its accuracy comes from shortcuts?
+  \item When a new generator is only a small part of the traffic, how fast do label-free signals notice it, and can they tell it apart from a harmless change in users?
+  \item How many new samples are enough for retraining, does it transfer to unseen generators, and does the promotion check stop a model trained on poisoned feedback?
+\end{enumerate}
+
+\section{Open points and project limits}
+
+\textbf{Still to be tested:} drift detection with an independent, production-like reference stream,
+separate scenarios for harmless changes and new attacks, and a real alarm protocol (thresholds,
+repeated windows, detection delay, false alarms); a per-recording novelty score; repeated retraining
+runs with several seeds; controlling the accent result for recording quality; codec augmentation for
+browser microphone input (WebM/Opus); other encoder layers if time allows.
+
+\textbf{Limits and rules:}
+\begin{itemize}
+  \item \textbf{Licenses:} ASVspoof 2019 (ODC-By), LibriSpeech (CC BY 4.0), In-the-Wild (CC BY-SA 4.0, as stated on the original Hugging Face dataset card), Speech Accent Archive (CC BY-NC-SA), Kokoro (Apache-2.0), Piper (GPL-3.0 code; each voice has its own license). They are used for coursework only; the datasets are not redistributed.
+  \item \textbf{Ethics:} never clone a real person's voice (only built-in TTS voices or team members who agree); do not store uploaded audio by default.
+  \item \textbf{Do not use VCTK} for testing: ASVspoof 2019 was built from it, so results would be inflated.
+\end{itemize}
+
+\section{Links}
+\begin{itemize}
+  \item \textbf{Feasibility notebooks (Kaggle):}
+    \href{https://www.kaggle.com/code/sudilay/voiceguard-f0-data-check}{F0 data},
+    \href{https://www.kaggle.com/code/sudilay/voiceguard-f1-lite}{F1 AASIST},
+    \href{https://www.kaggle.com/code/sudilay/voiceguard-f4-tts}{F4 TTS generation},
+    \href{https://www.kaggle.com/code/sudilay/voiceguard-f5-ssl-baseline}{F5 proposed model},
+    \href{https://www.kaggle.com/code/sudilay/voiceguard-f6-adapt-drift}{F6 retraining + drift},
+    \href{https://www.kaggle.com/code/sudilay/voiceguard-f7-fairness}{F7 fairness}.
+  \item \textbf{Datasets on Kaggle:}
+    \href{https://www.kaggle.com/datasets/hahunavth/asvspoof2019-la}{ASVspoof 2019 LA},
+    \href{https://www.kaggle.com/datasets/abdallamohamed312/in-the-wild-audio-deepfake}{In-the-Wild},
+    \href{https://www.kaggle.com/datasets/rtatman/speech-accent-archive}{Speech Accent Archive};
+    LibriSpeech from \href{https://www.openslr.org/12}{OpenSLR}.
+  \item \textbf{Tools:} \href{https://github.com/clovaai/aasist}{AASIST},
+    \href{https://huggingface.co/facebook/wav2vec2-base}{wav2vec2-base},
+    \href{https://github.com/OHF-Voice/piper1-gpl}{Piper},
+    \href{https://huggingface.co/hexgrad/Kokoro-82M}{Kokoro}.
+  \item \textbf{Most relevant papers:}
+    \href{https://arxiv.org/abs/2509.10086}{Wang et al.\ (drift monitoring for deepfake detection)},
+    \href{https://arxiv.org/abs/2606.21584}{Zhou \& Wang (threshold transfer)},
+    \href{https://arxiv.org/abs/2203.16263}{M\"uller et al.\ (In-the-Wild)}.
+\end{itemize}
+
+\end{document}

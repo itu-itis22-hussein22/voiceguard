@@ -1,0 +1,14 @@
+{
+ "id": "sudilay/voiceguard-f1-lite",
+ "title": "voiceguard-f1-lite",
+ "code_file": "f1_lite.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": false,
+ "enable_gpu": true,
+ "enable_internet": true,
+ "dataset_sources": [
+  "hahunavth/asvspoof2019-la",
+  "abdallamohamed312/in-the-wild-audio-deepfake"
+ ]
+}

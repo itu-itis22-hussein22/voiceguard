@@ -1,0 +1,33 @@
+# data and model files are never committed (use Kaggle datasets / DVC remote)
+data/*
+!data/README.md
+*.wav
+*.flac
+*.mp3
+*.npy
+*.npz
+*.parquet
+*.joblib
+*.pt
+*.onnx
+mlruns/
+outputs/
+kaggle_outputs/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# latex build files
+*.aux
+*.log
+*.out
+*.synctex.gz
+
+# OS / secrets
+.DS_Store
+.env
+kaggle.json

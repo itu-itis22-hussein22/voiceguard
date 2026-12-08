@@ -1,0 +1,226 @@
+{
+ "AASIST_raw": {
+  "dev_EER": 0.511,
+  "asv_eval": {
+   "EER": 0.83,
+   "at_dev_threshold": {
+    "FRR_bonafide_rejected_%": 0.16,
+    "FAR_spoof_accepted_%": 9.92
+   }
+  },
+  "itw": {
+   "EER": 43.019,
+   "at_dev_threshold": {
+    "FRR_bonafide_rejected_%": 43.55,
+    "FAR_spoof_accepted_%": 42.21
+   }
+  },
+  "asv_eval_per_attack_EER": {
+   "A07": 0.53,
+   "A08": 0.42,
+   "A09": 0.0,
+   "A10": 0.86,
+   "A11": 0.18,
+   "A12": 0.71,
+   "A13": 0.15,
+   "A14": 0.16,
+   "A15": 0.55,
+   "A16": 0.65,
+   "A17": 1.26,
+   "A18": 2.61,
+   "A19": 0.65
+  },
+  "asv_eval_by_gender": {
+   "female": {
+    "EER": 0.355,
+    "FRR_bonafide_rejected_%": 0.25,
+    "FAR_spoof_accepted_%": 0.48,
+    "n": 48168
+   },
+   "male": {
+    "EER": 1.347,
+    "FRR_bonafide_rejected_%": 0.91,
+    "FAR_spoof_accepted_%": 1.61,
+    "n": 21084
+   }
+  }
+ },
+ "AASIST_trim": {
+  "dev_EER": 4.435,
+  "asv_eval": {
+   "EER": 19.023,
+   "at_dev_threshold": {
+    "FRR_bonafide_rejected_%": 6.46,
+    "FAR_spoof_accepted_%": 36.46
+   }
+  },
+  "itw": {
+   "EER": 43.214,
+   "at_dev_threshold": {
+    "FRR_bonafide_rejected_%": 17.57,
+    "FAR_spoof_accepted_%": 79.98
+   }
+  },
+  "asv_eval_per_attack_EER": {
+   "A07": 31.11,
+   "A08": 1.83,
+   "A09": 0.55,
+   "A10": 39.25,
+   "A11": 10.66,
+   "A12": 31.97,
+   "A13": 12.49,
+   "A14": 5.4,
+   "A15": 27.25,
+   "A16": 10.16,
+   "A17": 9.95,
+   "A18": 14.55,
+   "A19": 8.34
+  },
+  "asv_eval_by_gender": {
+   "female": {
+    "EER": 20.088,
+    "FRR_bonafide_rejected_%": 22.86,
+    "FAR_spoof_accepted_%": 18.04,
+    "n": 48168
+   },
+   "male": {
+    "EER": 18.561,
+    "FRR_bonafide_rejected_%": 15.34,
+    "FAR_spoof_accepted_%": 21.24,
+    "n": 21084
+   }
+  }
+ },
+ "AASIST-L_raw": {
+  "dev_EER": 0.511,
+  "asv_eval": {
+   "EER": 0.992,
+   "at_dev_threshold": {
+    "FRR_bonafide_rejected_%": 0.1,
+    "FAR_spoof_accepted_%": 11.17
+   }
+  },
+  "itw": {
+   "EER": 44.457,
+   "at_dev_threshold": {
+    "FRR_bonafide_rejected_%": 50.58,
+    "FAR_spoof_accepted_%": 36.57
+   }
+  },
+  "asv_eval_per_attack_EER": {
+   "A07": 0.55,
+   "A08": 0.2,
+   "A09": 0.0,
+   "A10": 1.0,
+   "A11": 0.14,
+   "A12": 0.69,
+   "A13": 0.2,
+   "A14": 0.06,
+   "A15": 0.57,
+   "A16": 0.63,
+   "A17": 1.91,
+   "A18": 3.05,
+   "A19": 0.71
+  },
+  "asv_eval_by_gender": {
+   "female": {
+    "EER": 0.609,
+    "FRR_bonafide_rejected_%": 0.66,
+    "FAR_spoof_accepted_%": 0.59,
+    "n": 48168
+   },
+   "male": {
+    "EER": 1.385,
+    "FRR_bonafide_rejected_%": 0.91,
+    "FAR_spoof_accepted_%": 1.89,
+    "n": 21084
+   }
+  }
+ },
+ "AASIST-L_trim": {
+  "dev_EER": 6.642,
+  "asv_eval": {
+   "EER": 19.523,
+   "at_dev_threshold": {
+    "FRR_bonafide_rejected_%": 8.27,
+    "FAR_spoof_accepted_%": 34.59
+   }
+  },
+  "itw": {
+   "EER": 40.454,
+   "at_dev_threshold": {
+    "FRR_bonafide_rejected_%": 28.12,
+    "FAR_spoof_accepted_%": 53.04
+   }
+  },
+  "asv_eval_per_attack_EER": {
+   "A07": 29.9,
+   "A08": 2.01,
+   "A09": 0.75,
+   "A10": 41.8,
+   "A11": 9.15,
+   "A12": 35.37,
+   "A13": 20.19,
+   "A14": 3.7,
+   "A15": 18.13,
+   "A16": 12.56,
+   "A17": 10.46,
+   "A18": 14.04,
+   "A19": 8.97
+  },
+  "asv_eval_by_gender": {
+   "female": {
+    "EER": 20.852,
+    "FRR_bonafide_rejected_%": 23.44,
+    "FAR_spoof_accepted_%": 18.28,
+    "n": 48168
+   },
+   "male": {
+    "EER": 20.306,
+    "FRR_bonafide_rejected_%": 18.63,
+    "FAR_spoof_accepted_%": 22.31,
+    "n": 21084
+   }
+  }
+ },
+ "tdcf_error": "AttributeError(\"module 'numpy' has no attribute 'float'.\\n`np.float` was a deprecated alias for the builtin `float`. To avoid this error in existing code, use `float` by itself. Doing this will not modify any behavior and is safe. If you specifically wanted the numpy scalar type, use `np.float64` here.\\nThe aliases was originally deprecated in NumPy 1.20; for more details and guidance see the original release note at:\\n    https://numpy.org/devdocs/release/1.20.0-notes.html#deprecations\")",
+ "durations_median_s": [
+  {
+   "set": "asv_dev",
+   "key": "bonafide",
+   "dur": 3.39,
+   "dur_trim": 2.11
+  },
+  {
+   "set": "asv_dev",
+   "key": "spoof",
+   "dur": 3.27,
+   "dur_trim": 2.4
+  },
+  {
+   "set": "asv_eval",
+   "key": "bonafide",
+   "dur": 3.2,
+   "dur_trim": 1.98
+  },
+  {
+   "set": "asv_eval",
+   "key": "spoof",
+   "dur": 2.75,
+   "dur_trim": 2.34
+  },
+  {
+   "set": "itw",
+   "key": "bonafide",
+   "dur": 2.99,
+   "dur_trim": 2.86
+  },
+  {
+   "set": "itw",
+   "key": "spoof",
+   "dur": 4.05,
+   "dur_trim": 3.78
+  }
+ ],
+ "runtime_s": 10029
+}

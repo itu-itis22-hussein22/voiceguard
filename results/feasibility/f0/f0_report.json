@@ -1,0 +1,264 @@
+{
+ "asvspoof": {
+  "dev": {
+   "bonafide": 2548,
+   "spoof": 22296,
+   "official": [
+    2548,
+    22296
+   ],
+   "counts_match": true,
+   "files_missing": 0,
+   "attacks": [
+    "A01",
+    "A02",
+    "A03",
+    "A04",
+    "A05",
+    "A06"
+   ],
+   "speakers": 20,
+   "gender_counts_bonafide": {
+    "unknown": 1064,
+    "F": 924,
+    "M": 560
+   },
+   "gender_counts_all": {
+    "F": 15828,
+    "M": 7952,
+    "unknown": 1064
+   }
+  },
+  "eval": {
+   "bonafide": 7355,
+   "spoof": 63882,
+   "official": [
+    7355,
+    63882
+   ],
+   "counts_match": true,
+   "files_missing": 0,
+   "attacks": [
+    "A07",
+    "A08",
+    "A09",
+    "A10",
+    "A11",
+    "A12",
+    "A13",
+    "A14",
+    "A15",
+    "A16",
+    "A17",
+    "A18",
+    "A19"
+   ],
+   "speakers": 67,
+   "gender_counts_bonafide": {
+    "F": 3942,
+    "unknown": 1985,
+    "M": 1428
+   },
+   "gender_counts_all": {
+    "F": 48168,
+    "M": 21084,
+    "unknown": 1985
+   }
+  },
+  "train": {
+   "bonafide": 2580,
+   "spoof": 22800,
+   "official": [
+    2580,
+    22800
+   ],
+   "counts_match": true,
+   "files_missing": 0,
+   "attacks": [
+    "A01",
+    "A02",
+    "A03",
+    "A04",
+    "A05",
+    "A06"
+   ],
+   "speakers": 20,
+   "gender_counts_bonafide": {
+    "unknown": 2580
+   },
+   "gender_counts_all": {
+    "unknown": 25380
+   }
+  }
+ },
+ "in_the_wild": {
+  "n_meta_rows": 31779,
+  "n_wav_files": 31779,
+  "folders": {
+   "fake": 11816,
+   "real": 19963
+  },
+  "label_counts": {
+   "bona-fide": 19963,
+   "spoof": 11816
+  },
+  "speakers": 54,
+  "missing_files": 0,
+  "folder_label_mismatch": 0,
+  "official_zip_n_wav": 31779,
+  "official_meta_rows": 31779,
+  "official_label_counts": {
+   "bona-fide": 19963,
+   "spoof": 11816
+  },
+  "official_speakers": 54,
+  "rows_only_in_one_side": 0,
+  "label_disagreements": 0,
+  "speaker_disagreements": 0
+ },
+ "librispeech_test_clean": {
+  "error": "URLError(ConnectionResetError(104, 'Connection reset by peer'))"
+ },
+ "format": {
+  "asv_eval": {
+   "sr": {
+    "16000": 3000
+   },
+   "channels": {
+    "1": 3000
+   },
+   "subtype": {
+    "PCM_16": 3000
+   },
+   "format": {
+    "FLAC": 3000
+   }
+  },
+  "asv_train": {
+   "sr": {
+    "16000": 3000
+   },
+   "channels": {
+    "1": 3000
+   },
+   "subtype": {
+    "PCM_16": 3000
+   },
+   "format": {
+    "FLAC": 3000
+   }
+  },
+  "itw": {
+   "sr": {
+    "16000": 3000
+   },
+   "channels": {
+    "1": 3000
+   },
+   "subtype": {
+    "FLOAT": 3000
+   },
+   "format": {
+    "WAV": 3000
+   }
+  }
+ },
+ "read_errors": 0,
+ "shortcut_medians": {
+  "asv_eval": {
+   "bonafide": {
+    "duration": 3.202,
+    "lead_sil": 0.73,
+    "trail_sil": 0.31,
+    "sil_ratio": 0.464,
+    "rms_dbfs": -19.4060001373291,
+    "peak": 1.0,
+    "rolloff99_hz": 3649.11
+   },
+   "spoof": {
+    "duration": 2.68,
+    "lead_sil": 0.04,
+    "trail_sil": 0.14,
+    "sil_ratio": 0.148,
+    "rms_dbfs": -17.475000381469727,
+    "peak": 1.0,
+    "rolloff99_hz": 3473.44
+   }
+  },
+  "asv_train": {
+   "bonafide": {
+    "duration": 3.199,
+    "lead_sil": 0.72,
+    "trail_sil": 0.23,
+    "sil_ratio": 0.43,
+    "rms_dbfs": -18.81599998474121,
+    "peak": 1.0,
+    "rolloff99_hz": 3755.93
+   },
+   "spoof": {
+    "duration": 3.198,
+    "lead_sil": 0.33,
+    "trail_sil": 0.27,
+    "sil_ratio": 0.284,
+    "rms_dbfs": -18.46500015258789,
+    "peak": 1.0,
+    "rolloff99_hz": 3513.552
+   }
+  },
+  "itw": {
+   "bonafide": {
+    "duration": 3.009,
+    "lead_sil": 0.0,
+    "trail_sil": 0.0,
+    "sil_ratio": 0.018,
+    "rms_dbfs": -25.82699966430664,
+    "peak": 0.349,
+    "rolloff99_hz": 3156.839
+   },
+   "spoof": {
+    "duration": 4.083,
+    "lead_sil": 0.23,
+    "trail_sil": 0.12,
+    "sil_ratio": 0.129,
+    "rms_dbfs": -28.511999130249023,
+    "peak": 0.317,
+    "rolloff99_hz": 2762.434
+   }
+  }
+ },
+ "shortcut_single_feature_auc": {
+  "asv_eval": {
+   "duration": 0.63,
+   "lead_sil": 0.899,
+   "trail_sil": 0.701,
+   "sil_ratio": 0.903,
+   "rms_dbfs": 0.738,
+   "peak": 0.52,
+   "rolloff99_hz": 0.523
+  },
+  "asv_train": {
+   "duration": 0.511,
+   "lead_sil": 0.664,
+   "trail_sil": 0.522,
+   "sil_ratio": 0.708,
+   "rms_dbfs": 0.547,
+   "peak": 0.534,
+   "rolloff99_hz": 0.549
+  },
+  "itw": {
+   "duration": 0.608,
+   "lead_sil": 0.627,
+   "trail_sil": 0.648,
+   "sil_ratio": 0.674,
+   "rms_dbfs": 0.651,
+   "peak": 0.562,
+   "rolloff99_hz": 0.506
+  }
+ },
+ "shortcut_all_features_auc_cv": {
+  "asv_eval": 0.924,
+  "asv_train": 0.887,
+  "itw": 0.876
+ },
+ "runtime_s": 6003
+}
