@@ -1,0 +1,17 @@
+{
+ "model_name": "voiceguard-detector",
+ "version": "v1",
+ "encoder": "facebook/wav2vec2-base",
+ "layer": 4,
+ "pooling": "mean over time",
+ "input_normalization": "per-clip zero mean, unit variance (after canonical preprocessing)",
+ "preprocess_version": "pp-1.0",
+ "classifier": "StandardScaler + LogisticRegression(C=0.1, class_weight=balanced)",
+ "score_convention": "decision_function; higher = fake (not a calibrated probability)",
+ "thresholds": {
+  "policy_A_1pct_fpr_on_asv_calib": 5.90115998656373,
+  "policy_B_strictest_of_asv_and_lib_calib": 7.903133090483967
+ },
+ "trained_on": "ASVspoof 2019 LA train (25380 files)",
+ "sklearn_version": "1.6.1"
+}

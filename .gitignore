@@ -34,3 +34,7 @@ kaggle.json
 
 # generated Kaggle job folders
 experiments/interim/build/
+
+# small, versioned outputs that the team needs
+!models/v1/model.joblib
+!results/interim/**/*.gz

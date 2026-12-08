@@ -1,0 +1,98 @@
+{
+ "part": "asv",
+ "dry_run": false,
+ "preprocess_version": "pp-1.0",
+ "layers": [
+  2,
+  4,
+  6,
+  9,
+  12
+ ],
+ "raw_layers": [
+  2,
+  4
+ ],
+ "versions": {
+  "torch": "2.11.0+cu130",
+  "transformers": "5.20.2",
+  "numpy": "2.1.3",
+  "pandas": "2.3.3"
+ },
+ "counts": [
+  {
+   "source": "asvspoof2019",
+   "split": "asv_calib",
+   "label": 0,
+   "n": 1274
+  },
+  {
+   "source": "asvspoof2019",
+   "split": "asv_calib",
+   "label": 1,
+   "n": 11148
+  },
+  {
+   "source": "asvspoof2019",
+   "split": "asv_eval",
+   "label": 0,
+   "n": 7355
+  },
+  {
+   "source": "asvspoof2019",
+   "split": "asv_eval",
+   "label": 1,
+   "n": 63882
+  },
+  {
+   "source": "asvspoof2019",
+   "split": "asv_train",
+   "label": 0,
+   "n": 2580
+  },
+  {
+   "source": "asvspoof2019",
+   "split": "asv_train",
+   "label": 1,
+   "n": 22800
+  },
+  {
+   "source": "asvspoof2019",
+   "split": "asv_val",
+   "label": 0,
+   "n": 1274
+  },
+  {
+   "source": "asvspoof2019",
+   "split": "asv_val",
+   "label": 1,
+   "n": 11148
+  }
+ ],
+ "speakers_per_split": [
+  {
+   "source": "asvspoof2019",
+   "split": "asv_calib",
+   "n": 10
+  },
+  {
+   "source": "asvspoof2019",
+   "split": "asv_eval",
+   "n": 67
+  },
+  {
+   "source": "asvspoof2019",
+   "split": "asv_train",
+   "n": 20
+  },
+  {
+   "source": "asvspoof2019",
+   "split": "asv_val",
+   "n": 10
+  }
+ ],
+ "n_ok": 121461,
+ "n_failed": 0,
+ "failed_examples": [],
+ "runtime_min": 85.9
+}

@@ -1,0 +1,274 @@
+{
+ "part": "other",
+ "dry_run": false,
+ "preprocess_version": "pp-1.0",
+ "layers": [
+  2,
+  4,
+  6,
+  9,
+  12
+ ],
+ "raw_layers": [
+  2,
+  4
+ ],
+ "versions": {
+  "torch": "2.11.0+cu130",
+  "transformers": "5.20.2",
+  "numpy": "2.1.3",
+  "pandas": "2.3.3"
+ },
+ "counts": [
+  {
+   "source": "itw",
+   "split": "itw_stream",
+   "label": 0,
+   "n": 7453
+  },
+  {
+   "source": "itw",
+   "split": "itw_stream",
+   "label": 1,
+   "n": 6208
+  },
+  {
+   "source": "itw",
+   "split": "itw_test",
+   "label": 0,
+   "n": 12510
+  },
+  {
+   "source": "itw",
+   "split": "itw_test",
+   "label": 1,
+   "n": 5608
+  },
+  {
+   "source": "kokoro",
+   "split": "lib_adapt",
+   "label": 1,
+   "n": 472
+  },
+  {
+   "source": "kokoro",
+   "split": "lib_calib",
+   "label": 1,
+   "n": 244
+  },
+  {
+   "source": "kokoro",
+   "split": "lib_ref",
+   "label": 1,
+   "n": 471
+  },
+  {
+   "source": "kokoro",
+   "split": "lib_test",
+   "label": 1,
+   "n": 952
+  },
+  {
+   "source": "kokoro",
+   "split": "lib_val",
+   "label": 1,
+   "n": 241
+  },
+  {
+   "source": "librispeech_clean",
+   "split": "lib_adapt",
+   "label": 0,
+   "n": 472
+  },
+  {
+   "source": "librispeech_clean",
+   "split": "lib_calib",
+   "label": 0,
+   "n": 244
+  },
+  {
+   "source": "librispeech_clean",
+   "split": "lib_ref",
+   "label": 0,
+   "n": 471
+  },
+  {
+   "source": "librispeech_clean",
+   "split": "lib_test",
+   "label": 0,
+   "n": 476
+  },
+  {
+   "source": "librispeech_clean",
+   "split": "lib_val",
+   "label": 0,
+   "n": 241
+  },
+  {
+   "source": "librispeech_other",
+   "split": "drift_live",
+   "label": 0,
+   "n": 2204
+  },
+  {
+   "source": "librispeech_other",
+   "split": "drift_ref",
+   "label": 0,
+   "n": 2289
+  },
+  {
+   "source": "piper",
+   "split": "lib_adapt",
+   "label": 1,
+   "n": 472
+  },
+  {
+   "source": "piper",
+   "split": "lib_calib",
+   "label": 1,
+   "n": 244
+  },
+  {
+   "source": "piper",
+   "split": "lib_ref",
+   "label": 1,
+   "n": 471
+  },
+  {
+   "source": "piper",
+   "split": "lib_test",
+   "label": 1,
+   "n": 952
+  },
+  {
+   "source": "piper",
+   "split": "lib_val",
+   "label": 1,
+   "n": 241
+  },
+  {
+   "source": "saa",
+   "split": "saa_test",
+   "label": 0,
+   "n": 1052
+  },
+  {
+   "source": "saa",
+   "split": "saa_val",
+   "label": 0,
+   "n": 1086
+  }
+ ],
+ "speakers_per_split": [
+  {
+   "source": "itw",
+   "split": "itw_stream",
+   "n": 27
+  },
+  {
+   "source": "itw",
+   "split": "itw_test",
+   "n": 27
+  },
+  {
+   "source": "kokoro",
+   "split": "lib_adapt",
+   "n": 20
+  },
+  {
+   "source": "kokoro",
+   "split": "lib_calib",
+   "n": 10
+  },
+  {
+   "source": "kokoro",
+   "split": "lib_ref",
+   "n": 20
+  },
+  {
+   "source": "kokoro",
+   "split": "lib_test",
+   "n": 20
+  },
+  {
+   "source": "kokoro",
+   "split": "lib_val",
+   "n": 10
+  },
+  {
+   "source": "librispeech_clean",
+   "split": "lib_adapt",
+   "n": 20
+  },
+  {
+   "source": "librispeech_clean",
+   "split": "lib_calib",
+   "n": 10
+  },
+  {
+   "source": "librispeech_clean",
+   "split": "lib_ref",
+   "n": 20
+  },
+  {
+   "source": "librispeech_clean",
+   "split": "lib_test",
+   "n": 20
+  },
+  {
+   "source": "librispeech_clean",
+   "split": "lib_val",
+   "n": 10
+  },
+  {
+   "source": "librispeech_other",
+   "split": "drift_live",
+   "n": 32
+  },
+  {
+   "source": "librispeech_other",
+   "split": "drift_ref",
+   "n": 34
+  },
+  {
+   "source": "piper",
+   "split": "lib_adapt",
+   "n": 20
+  },
+  {
+   "source": "piper",
+   "split": "lib_calib",
+   "n": 10
+  },
+  {
+   "source": "piper",
+   "split": "lib_ref",
+   "n": 20
+  },
+  {
+   "source": "piper",
+   "split": "lib_test",
+   "n": 20
+  },
+  {
+   "source": "piper",
+   "split": "lib_val",
+   "n": 10
+  },
+  {
+   "source": "saa",
+   "split": "saa_test",
+   "n": 1052
+  },
+  {
+   "source": "saa",
+   "split": "saa_val",
+   "n": 1086
+  }
+ ],
+ "n_ok": 45074,
+ "n_failed": 0,
+ "failed_examples": [],
+ "aasist_rows": 6664,
+ "runtime_min": 31.3
+}

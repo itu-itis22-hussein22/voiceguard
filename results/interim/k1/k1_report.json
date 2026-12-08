@@ -1,0 +1,92 @@
+{
+ "dry_run": false,
+ "clean_counts": {
+  "F": {
+   "lib_adapt": 250,
+   "lib_calib": 121,
+   "lib_ref": 235,
+   "lib_test": 242,
+   "lib_val": 125
+  },
+  "M": {
+   "lib_adapt": 222,
+   "lib_calib": 123,
+   "lib_ref": 236,
+   "lib_test": 234,
+   "lib_val": 116
+  }
+ },
+ "clean_speakers": {
+  "lib_adapt": 20,
+  "lib_calib": 10,
+  "lib_ref": 20,
+  "lib_test": 20,
+  "lib_val": 10
+ },
+ "other_counts": {
+  "F": {
+   "drift_live": 1096,
+   "drift_ref": 1089
+  },
+  "M": {
+   "drift_live": 1108,
+   "drift_ref": 1200
+  }
+ },
+ "tts_jobs": 4760,
+ "piper_minutes": 22.2,
+ "kokoro_minutes": 11.0,
+ "counts": {
+  "drift_live": {
+   "kokoro": 0,
+   "librispeech_clean": 0,
+   "librispeech_other": 2204,
+   "piper": 0
+  },
+  "drift_ref": {
+   "kokoro": 0,
+   "librispeech_clean": 0,
+   "librispeech_other": 2289,
+   "piper": 0
+  },
+  "lib_adapt": {
+   "kokoro": 472,
+   "librispeech_clean": 472,
+   "librispeech_other": 0,
+   "piper": 472
+  },
+  "lib_calib": {
+   "kokoro": 244,
+   "librispeech_clean": 244,
+   "librispeech_other": 0,
+   "piper": 244
+  },
+  "lib_ref": {
+   "kokoro": 471,
+   "librispeech_clean": 471,
+   "librispeech_other": 0,
+   "piper": 471
+  },
+  "lib_test": {
+   "kokoro": 952,
+   "librispeech_clean": 476,
+   "librispeech_other": 0,
+   "piper": 952
+  },
+  "lib_val": {
+   "kokoro": 241,
+   "librispeech_clean": 241,
+   "librispeech_other": 0,
+   "piper": 241
+  }
+ },
+ "fails": {
+  "piper": 0,
+  "kokoro": 0
+ },
+ "fail_examples": {
+  "piper": [],
+  "kokoro": []
+ },
+ "runtime_min": 53.6
+}
