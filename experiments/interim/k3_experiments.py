@@ -212,6 +212,16 @@ try:
 except Exception:
     R["E1_tdcf_error"] = traceback.format_exc()[-1500:]
 save_json("k3_report.json", R)
+# per-file scores (for ROC/DET curves, score histograms and any metric computed later without re-running)
+cols = [c for c in ["utt_id", "source", "split", "label", "speaker", "gender", "native_language", "generator",
+                    "voice", "voice_seen", "attack"] + [c for c in ["duration_s", "silence_ratio", "rms_dbfs",
+                    "rolloff99_hz", "est_snr_db"] if c in M] if c in M]
+scores_df = M[cols].copy()
+scores_df["score_v1"] = s_v1
+if "s_aasist" in dir():
+    scores_df["score_aasist"] = s_aasist
+scores_df.to_csv(os.path.join(OUT_DIR, "scores_per_file.csv.gz"), index=False, compression="gzip")
+R["score_files"] = {"scores_per_file.csv.gz": "higher = fake; thresholds in v1_thresholds"}
 log("E1 done")
 
 # ---------------------------------------------------------------- export model_v1 (+ MLflow)
@@ -300,6 +310,8 @@ for gen in GENS:
             rows.append(row)
             if gen == "piper" and k == KS[-2 if len(KS) > 1 else 0] and seed == 0:
                 scores_for_e4[f"adapted_piper_k{k}"] = (s, thr)
+                pd.DataFrame({"utt_id": M.utt_id, f"score_adapted_piper_k{k}": s}).to_csv(
+                    os.path.join(OUT_DIR, f"scores_adapted_piper_k{k}.csv.gz"), index=False, compression="gzip")
             log("E3", gen, k, seed, "accepted", row["accepted"])
             pd.DataFrame(rows).to_csv(os.path.join(OUT_DIR, "e3_adaptation_runs.csv"), index=False)
     for flip in POISON_FRACS:

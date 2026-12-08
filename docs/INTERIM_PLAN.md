@@ -162,3 +162,11 @@ Estimated GPU use: ~4–5 h of the 30 h weekly quota.
 - **A job fails late:** every job writes partial results after each stage; dry runs first.
 - **Not enough time for D1/S1/M1:** the report describes them as in progress; experiments
   K1–K4 do not depend on them.
+
+## 9. Saved outputs (for the report; nothing needs to be re-run to make tables or figures)
+| Job | Files |
+|---|---|
+| K1 | `lib_manifest.csv` (every LibriSpeech/TTS file with split, voice, generator, duration), `k1_report.json` (counts, failures, generation time) |
+| K2a / K2b | `meta_*.csv` (manifest + audio statistics per file), `emb_*_L*.npy`, `aasist_other.csv`, `k2_*_report.json` (counts, speakers per split, failed files) |
+| K3 | `k3_report.json` (E1 with 95% CIs, min t-DCF, thresholds, E3 summary, E4), `e1_layer_ablation.csv`, `e3_adaptation_runs.csv`, `e3_summary.csv`, `scores_per_file.csv.gz` (v1 and AASIST score for every file), `scores_adapted_piper_k150.csv.gz`, `model_v1/`, `mlruns/` |
+| K4 | `k4_report.json`, `e2_summary.csv` (false alarms per 10k, detection rate, delay per scenario/signal/window), `e2_alarms.csv` (per stream), `e2_window_signals.csv` (every window, for plots) |
