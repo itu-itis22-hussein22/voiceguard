@@ -10,8 +10,10 @@ rollback).
 ## Start here
 | Document | What it is |
 |---|---|
-| [`results/interim/README.md`](results/interim/README.md) | **Interim results (E1–E4) — start here for the progress report** |
+| [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) | **Full project context in one file — give this to a new teammate or an AI assistant first** |
+| [`results/interim/README.md`](results/interim/README.md) | **Interim results (E1–E4b) — start here for the progress report** |
 | [`models/v1/`](models/v1) | `model_v1` for the prediction service (how to load it is in its README) |
+| [`models/v2/`](models/v2), [`models/v3/`](models/v3) | v2: candidate trained with Piper + Kokoro fakes; v3: accent-mitigation ablation |
 | [`docs/INTERIM_PLAN.md`](docs/INTERIM_PLAN.md) | Tasks, owners and experiment protocol for the progress report |
 | [`docs/architecture.md`](docs/architecture.md) | Components and the interfaces between them |
 | [`docs/team_brief.pdf`](docs/team_brief.pdf) | Architecture and feasibility summary |

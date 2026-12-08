@@ -11,6 +11,7 @@ splits were never used for any choice.
 | K3 | E1, E3, E4, `model_v1`, MLflow tracking (63 runs) | `k3/` and [`models/v1/`](../../models/v1) |
 | K4 | E2 drift experiment | `k4/` |
 | K5 | E3b: adaptation with Piper and Kokoro together, candidate `model_v2` (3.5 min, CPU) | `k5/` and [`models/v2/`](../../models/v2) |
+| K6 | E4b: accent mitigation, v2 data + 80% of the accent speakers, 5-fold (0.6 min, CPU) | `k6/` and [`models/v3/`](../../models/v3) |
 
 Kaggle jobs: `voiceguard-k1-tts`, `voiceguard-k2-embed-asv`, `voiceguard-k2-embed-other`,
 `voiceguard-k3-experiments`, `voiceguard-k4-drift` (owner `sudilay`).
@@ -120,6 +121,37 @@ Speech Accent Archive test split, 1,052 real speakers reading the same paragraph
 2. **Adaptation narrows but does not close the gap** (overall 24.8% → 11.2%, odds ratio 1.8; Arabic still 29%).
 3. **Gender:** small differences only (LibriSpeech FPR men 6.0% vs. women 2.9%; ASVspoof EER women 8.6% vs. men 6.3%).
 
+## E4b – Accent mitigation: training on accented speech (K6)
+
+v3 = v2's training data + 80% of the Speech Accent Archive speakers (real). 5-fold cross-validation over all
+2,138 accent speakers (stratified by native language), so every speaker is scored once by a model that never
+heard them; v1 and v2 never see this data. Note: this ablation uses `saa_test` speakers for training in
+other folds, so it is reported separately from E4.
+
+| Real accent speakers flagged as fake (Policy A) | v1 | v2 | v3 |
+|---|---|---|---|
+| Native English (95% CI) | 11.4% (9.0–13.8) | 2.8% (1.6–4.1) | 0.0% |
+| Non-native (95% CI) | 28.9% (26.6–30.9) | 4.2% (3.3–5.2) | 0.1% |
+| Odds ratio non-native, quality-controlled | 2.7 (2.0–3.6) | 1.2 (0.7–2.2), n.s. | – (almost no flags) |
+| Arabic / Turkish | 36% / 35% | 11% / 3% | 0% / 0% |
+| **Threshold-free accent AUC** (0.5 = score carries no accent information) | 0.66 | 0.62 | **0.50** |
+| At the same operating point (5% of all accent speakers flagged): native / non-native | 2.1% / 6.1% | 2.9% / 5.8% | 4.0% / 5.4% |
+
+Other test sets (v3: mean of the 5 fold models; Policy A):
+
+| | v1 | v2 | v3 |
+|---|---|---|---|
+| ASVspoof eval EER | 8.1% | 8.3% | 9.5% |
+| In-the-Wild EER | 25.8% | 21.6% | 20.9% |
+| In-the-Wild real flagged / fakes caught | 19.8% / 65.1% | 5.1% / 34.1% | 0.5% / **6.9%** |
+| All TTS fakes EER (lib_test) | 52.3% | 15.8% | 10.5% |
+| TTS fakes caught / real LibriSpeech flagged | 1.8% / 4.4% | 22.8% / 0.4% | 18.3% / 0.0% |
+
+1. **The accent signal disappears from the score** (threshold-free AUC 0.66 → 0.62 → 0.50). This is the cleanest fairness result; it does not depend on the threshold.
+2. **v2's apparent fairness gain was mostly its threshold:** at the same operating point v2's gap (2.9 vs. 5.8) is close to v1's (2.1 vs. 6.1). v3 narrows it to 4.0 vs. 5.4.
+3. **The 0% false-alarm rate of v3 is partly a dataset effect:** every accent recording reads the same paragraph in the same archive setting, so the model can also learn "this archive = real". There is no second accented dataset to test this.
+4. **Cost:** the threshold rises (5.90 → 7.92 → ≈ 8.2), so v3 catches only 6.9% of In-the-Wild fakes at Policy A and ASVspoof EER worsens by about 1 point (rule R2's limit). Adding only real speech makes the model more conservative; the threshold policy has to be revisited (calibration on deployment-like data) before any of these models replaces v1.
+
 ## Limitations to state in the report
 - Canonical preprocessing did not improve the real-world result.
 - LibriSpeech calibration/validation sets are small (~240 real recordings), so Policy B and rule R3 are noisy.
@@ -143,4 +175,7 @@ Speech Accent Archive test split, 1,052 real speakers reading the same paragraph
 | `k5/e3b_combined_runs.csv`, `k5/e3b_combined_summary.csv` | every combined run / mean ± std per setting, incl. R1–R4 |
 | `k5/e3b_per_voice.csv`, `k5/e3b_fairness.json` | v1 vs. v2 per TTS voice; v1 vs. v2 accent and gender false-alarm rates |
 | `k5/scores_v2.csv.gz` | v1 and v2 score for every file |
+| `k6/k6_report.json` | E4b fairness (v1/v2/v3, both policies, CIs, logit, threshold-free AUC), other test sets, fold thresholds |
+| `k6/e4b_saa_by_language.csv`, `k6/e4b_other_tests.csv` | false alarms per language and model; every test set per fold model |
+| `k6/scores_saa_oof.csv.gz` | v1, v2 and out-of-fold v3 score and fold for every accent speaker |
 | `k1/lib_manifest.csv` | every LibriSpeech/TTS file with split, generator, voice, text |

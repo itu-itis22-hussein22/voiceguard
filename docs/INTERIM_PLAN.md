@@ -7,7 +7,7 @@ RQ1–RQ3 and fairness, and (2) get a first version of every system component in
 
 Status legend: ☐ not started · ◐ in progress · ☑ done
 
-**Update (8 Dec):** K1–K4 are done; results in [`results/interim/README.md`](../results/interim/README.md), model in [`models/v1/`](../models/v1). S1 can now use the real model.
+**Update (8 Dec):** K1–K6 are done (K5: both generators → candidate v2; K6: accent mitigation → ablation v3); results in [`results/interim/README.md`](../results/interim/README.md), model in [`models/v1/`](../models/v1). S1 can now use the real model.
 
 ---
 
