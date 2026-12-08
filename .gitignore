@@ -39,3 +39,4 @@ experiments/interim/build/
 !models/v1/model.joblib
 !models/v2/model.joblib
 !results/interim/**/*.gz
+/mlops_proposal.pdf
